@@ -1,0 +1,30 @@
+{
+ "type": "drama",
+ "idx": 5,
+ "layout": "I",
+ "layout_name": "分屏导航卡片",
+ "style": "清爽蓝白知识视频站",
+ "hero": "split",
+ "nav": "n6",
+ "card": "frm",
+ "footer": "f4",
+ "ratio": "2/3",
+ "heading": 1,
+ "interactions": [
+  "backtop",
+  "progress",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "rank",
+  "tiles"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

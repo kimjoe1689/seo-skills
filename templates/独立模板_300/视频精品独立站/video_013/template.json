@@ -1,0 +1,30 @@
+{
+ "type": "video",
+ "idx": 13,
+ "layout": "J",
+ "layout_name": "沉浸式封面墙",
+ "style": "黑黄撞色榜单风",
+ "hero": "wallg",
+ "nav": "n5",
+ "card": "ovl",
+ "footer": "f3",
+ "ratio": "4/5",
+ "heading": 0,
+ "interactions": [
+  "shrink",
+  "spot",
+  "ticker"
+ ],
+ "module_order": [
+  "grid_new",
+  "tags",
+  "wallgrid"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

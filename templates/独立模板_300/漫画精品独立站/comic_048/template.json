@@ -1,0 +1,32 @@
+{
+ "type": "comic",
+ "idx": 48,
+ "layout": "K",
+ "layout_name": "多频道首页门户",
+ "style": "暖色生活短视频社区",
+ "hero": "slider",
+ "nav": "n4",
+ "card": "gls",
+ "footer": "f1",
+ "ratio": "4/5",
+ "heading": 4,
+ "interactions": [
+  "filter",
+  "reveal",
+  "slider",
+  "spot",
+  "tilt"
+ ],
+ "module_order": [
+  "chips_grid",
+  "portal",
+  "rail_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

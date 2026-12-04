@@ -1,0 +1,54 @@
+{
+  "_说明": "复制本文件为仓库根目录 config.json 后填写。config.json 已在 .gitignore，勿提交密钥。也可用环境变量 SEO_CONFIG 指向自定义路径；Cloudflare Token 也可用环境变量 CF_API_TOKEN。",
+  "workdir": ".",
+  "server": {
+    "_说明": "部署目标 Linux/宝塔服务器。本地渲染可不填真 IP；--check-remote / 部署前必须填写。",
+    "ip": "YOUR_SERVER_IP",
+    "ssh_port": 22,
+    "ssh_key": "C:/Users/YOU/.ssh/id_rsa",
+    "ip_prefixes": ["YOUR_SERVER_IP_PREFIX."],
+    "site_root": "/www/wwwroot"
+  },
+  "baidu_tongji_id": "00000000000000000000000000000000",
+  "_baidu_tongji_id_说明": "32 位十六进制百度统计 ID；会写入站点 hm.js。",
+  "paths": {
+    "_说明": "相对路径均相对仓库根目录。",
+    "templates": "templates/独立模板_300",
+    "template_csv": "templates/独立模板_300/模板清单.csv",
+    "asset_pool": "data/asset_pool",
+    "batch_root": "建站批量",
+    "state_dir": "build-site-state",
+    "domain_list": "data/domains.txt",
+    "keyword_libs": {
+      "video": "data/keywords/video.txt",
+      "comic": "data/keywords/comic.txt",
+      "drama": "data/keywords/drama.txt"
+    },
+    "azu_keywords": "data/keywords/azu.txt"
+  },
+  "bing": {
+    "_说明": "必应站长 API。推送/提交 Sitemap 前填写；可多账号轮询。",
+    "api_keys": [],
+    "bind_ips": []
+  },
+  "cloudflare": {
+    "_说明": "接 CF 时使用；Token 优先读环境变量 CF_API_TOKEN。",
+    "api_token": "",
+    "account_id": ""
+  },
+  "west_dns": {
+    "_说明": "西部数码 DNS（可选）。enabled=true 时需 username + api_key。",
+    "enabled": false,
+    "api_url": "https://api.west.cn/API/v2/domain/dns/",
+    "username": "",
+    "api_key": ""
+  },
+  "local": {
+    "_说明": "本地能力开关与模板编号上限（当前仓库各类型实体模板 50 套）。",
+    "enabled_types": ["drama", "video", "comic"],
+    "drama_template_max": 50,
+    "video_template_max": 50,
+    "comic_template_max": 50,
+    "python": ""
+  }
+}

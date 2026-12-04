@@ -1,0 +1,30 @@
+{
+ "type": "comic",
+ "idx": 29,
+ "layout": "M",
+ "layout_name": "热门榜单+编辑精选混合",
+ "style": "银灰科技视频平台",
+ "hero": "split",
+ "nav": "n1",
+ "card": "gls",
+ "footer": "f2",
+ "ratio": "2/3",
+ "heading": 0,
+ "interactions": [
+  "shrink",
+  "spot",
+  "tilt"
+ ],
+ "module_order": [
+  "tags",
+  "duo",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 25,
+ "layout": "H",
+ "layout_name": "搜索聚合门户",
+ "style": "高级黑金影视门户",
+ "hero": "searchl",
+ "nav": "n3",
+ "card": "ovl",
+ "footer": "f5",
+ "ratio": "4/3",
+ "heading": 3,
+ "interactions": [
+  "backtop",
+  "drawer",
+  "search",
+  "spot",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "tags",
+  "portal"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "type": "comic",
+ "idx": 45,
+ "layout": "J",
+ "layout_name": "沉浸式封面墙",
+ "style": "Glassmorphism 玻璃拟态",
+ "hero": "wallg",
+ "nav": "n3",
+ "card": "ovl",
+ "footer": "f5",
+ "ratio": "1/1",
+ "heading": 3,
+ "interactions": [
+  "drawer",
+  "progress",
+  "reveal",
+  "spot",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "wallgrid",
+  "tags"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

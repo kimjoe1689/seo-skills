@@ -1,0 +1,6 @@
+# 格式: prefix|根域[|关键词|配词...]
+# prefix: ai=短剧, www/@/hk=视频, mh=漫画
+# 以下 3 行为本地 dry-run / 抽检测试域名（勿用于正式部署）
+ai|local-drama-spot.test|晨光短剧|竖屏故事|都市小品
+www|local-video-spot.test|镜语风光01|风光视频|本地精选
+mh|local-comic-spot.test|画册校园01|校园漫画|分话阅读

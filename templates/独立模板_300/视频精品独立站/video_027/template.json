@@ -1,0 +1,31 @@
+{
+ "type": "video",
+ "idx": 27,
+ "layout": "F",
+ "layout_name": "榜单排行榜",
+ "style": "银灰科技视频平台",
+ "hero": "searchc",
+ "nav": "n1",
+ "card": "sid",
+ "footer": "f3",
+ "ratio": "3/2",
+ "heading": 4,
+ "interactions": [
+  "progress",
+  "reveal",
+  "search",
+  "shrink"
+ ],
+ "module_order": [
+  "rank",
+  "tags",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "type": "video",
+ "idx": 30,
+ "layout": "A",
+ "layout_name": "侧边栏+主内容瀑布流",
+ "style": "深色影院流媒体",
+ "hero": "split",
+ "nav": "n1",
+ "card": "blw",
+ "footer": "f6",
+ "ratio": "1/1",
+ "heading": 0,
+ "interactions": [
+  "backtop",
+  "ticker",
+  "tilt"
+ ],
+ "module_order": [
+  "mas_new",
+  "topics",
+  "rail_hot",
+  "rank"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "type": "video",
+ "idx": 24,
+ "layout": "K",
+ "layout_name": "多频道首页门户",
+ "style": "赛博霓虹视频平台",
+ "hero": "full",
+ "nav": "n2",
+ "card": "sid",
+ "footer": "f4",
+ "ratio": "4/3",
+ "heading": 3,
+ "interactions": [
+  "backtop",
+  "ticker",
+  "tilt"
+ ],
+ "module_order": [
+  "chips_grid",
+  "rail_hot",
+  "portal"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

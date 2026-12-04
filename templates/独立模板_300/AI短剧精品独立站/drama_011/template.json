@@ -1,0 +1,32 @@
+{
+ "type": "drama",
+ "idx": 11,
+ "layout": "I",
+ "layout_name": "分屏导航卡片",
+ "style": "极简白底杂志流",
+ "hero": "searchl",
+ "nav": "n1",
+ "card": "pil",
+ "footer": "f3",
+ "ratio": "3/4",
+ "heading": 1,
+ "interactions": [
+  "filter",
+  "progress",
+  "search",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "tiles",
+  "rank"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

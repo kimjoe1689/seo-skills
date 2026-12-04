@@ -1,0 +1,32 @@
+{
+ "type": "comic",
+ "idx": 28,
+ "layout": "E",
+ "layout_name": "OTT流媒体频道横滑",
+ "style": "暖色生活短视频社区",
+ "hero": "slider",
+ "nav": "n2",
+ "card": "tlt",
+ "footer": "f1",
+ "ratio": "1/1",
+ "heading": 2,
+ "interactions": [
+  "backtop",
+  "filter",
+  "slider",
+  "ticker"
+ ],
+ "module_order": [
+  "rail_d",
+  "rail_b",
+  "rail_a",
+  "rail_c"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

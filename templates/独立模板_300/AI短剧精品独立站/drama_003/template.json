@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 3,
+ "layout": "D",
+ "layout_name": "杂志专题流",
+ "style": "Glassmorphism 玻璃拟态",
+ "hero": "split",
+ "nav": "n1",
+ "card": "ovl",
+ "footer": "f6",
+ "ratio": "2/3",
+ "heading": 4,
+ "interactions": [
+  "backtop",
+  "spot",
+  "ticker"
+ ],
+ "module_order": [
+  "rank",
+  "grid_new",
+  "topics",
+  "mag"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 49,
+ "layout": "C",
+ "layout_name": "沉浸式大焦点图+分屏Hero",
+ "style": "Glassmorphism 玻璃拟态",
+ "hero": "full",
+ "nav": "n6",
+ "card": "ovl",
+ "footer": "f6",
+ "ratio": "16/9",
+ "heading": 1,
+ "interactions": [
+  "backtop",
+  "filter",
+  "ticker",
+  "tilt"
+ ],
+ "module_order": [
+  "rail_hot",
+  "topics",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "type": "comic",
+ "idx": 18,
+ "layout": "E",
+ "layout_name": "OTT流媒体频道横滑",
+ "style": "高级黑金影视门户",
+ "hero": "wallr",
+ "nav": "n5",
+ "card": "sid",
+ "footer": "f3",
+ "ratio": "3/4",
+ "heading": 0,
+ "interactions": [
+  "backtop",
+  "shrink",
+  "ticker"
+ ],
+ "module_order": [
+  "rail_b",
+  "rail_d",
+  "rail_c",
+  "rail_a"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

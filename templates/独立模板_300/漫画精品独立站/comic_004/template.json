@@ -1,0 +1,31 @@
+{
+ "type": "comic",
+ "idx": 4,
+ "layout": "H",
+ "layout_name": "搜索聚合门户",
+ "style": "暖色生活短视频社区",
+ "hero": "searchl",
+ "nav": "n1",
+ "card": "min",
+ "footer": "f6",
+ "ratio": "16/9",
+ "heading": 0,
+ "interactions": [
+  "progress",
+  "search",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "tags",
+  "portal",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

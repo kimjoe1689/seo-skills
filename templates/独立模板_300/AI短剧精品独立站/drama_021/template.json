@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 21,
+ "layout": "M",
+ "layout_name": "热门榜单+编辑精选混合",
+ "style": "蓝紫科技媒体风",
+ "hero": "slider",
+ "nav": "n2",
+ "card": "tlt",
+ "footer": "f3",
+ "ratio": "16/9",
+ "heading": 4,
+ "interactions": [
+  "backtop",
+  "slider",
+  "spot",
+  "tilt"
+ ],
+ "module_order": [
+  "tags",
+  "grid_new",
+  "duo"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

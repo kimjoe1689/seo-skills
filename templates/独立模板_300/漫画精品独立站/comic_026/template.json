@@ -1,0 +1,31 @@
+{
+ "type": "comic",
+ "idx": 26,
+ "layout": "D",
+ "layout_name": "杂志专题流",
+ "style": "极简白底杂志流",
+ "hero": "full",
+ "nav": "n1",
+ "card": "min",
+ "footer": "f6",
+ "ratio": "3/2",
+ "heading": 3,
+ "interactions": [
+  "progress",
+  "spot",
+  "ticker"
+ ],
+ "module_order": [
+  "topics",
+  "mag",
+  "grid_new",
+  "rank"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

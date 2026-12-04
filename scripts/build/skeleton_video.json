@@ -1,0 +1,35 @@
+{
+ "line": "…",
+ "name": "…",
+ "domain": "…",
+ "home_title": "…",
+ "theme": "…",
+ "desc": "…",
+ "intro": "…",
+ "year": "2026",
+ "hero_video": true,
+ "hm_extra": "{{BAIDU_TONGJI_ID}}",
+ "hm_only": true,
+ "channels": [
+  {
+   "name": "…",
+   "slug": "fanhua",
+   "desc": "…",
+   "items": [
+    {
+     "id": "v01",
+     "title": "…",
+     "cover": "covers/v01.jpg",
+     "summary": "…",
+     "body": "…",
+     "tags": [
+      "…",
+      "…"
+     ],
+     "date": "2026-11-18",
+     "media": "videos/v01.mp4"
+    }
+   ]
+  }
+ ]
+}

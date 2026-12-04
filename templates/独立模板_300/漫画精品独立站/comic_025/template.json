@@ -1,0 +1,32 @@
+{
+ "type": "comic",
+ "idx": 25,
+ "layout": "B",
+ "layout_name": "纯网格Grid视频卡片",
+ "style": "赛博霓虹视频平台",
+ "hero": "split",
+ "nav": "n5",
+ "card": "gls",
+ "footer": "f6",
+ "ratio": "16/9",
+ "heading": 3,
+ "interactions": [
+  "filter",
+  "reveal",
+  "shrink",
+  "spot"
+ ],
+ "module_order": [
+  "grid_new",
+  "tags",
+  "grid_hot",
+  "grid_rec"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

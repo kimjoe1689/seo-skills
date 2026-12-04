@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 7,
+ "layout": "J",
+ "layout_name": "沉浸式封面墙",
+ "style": "赛博霓虹视频平台",
+ "hero": "wallg",
+ "nav": "n6",
+ "card": "ovl",
+ "footer": "f3",
+ "ratio": "3/4",
+ "heading": 2,
+ "interactions": [
+  "filter",
+  "progress",
+  "shrink",
+  "ticker"
+ ],
+ "module_order": [
+  "grid_new",
+  "tags",
+  "wallgrid"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "type": "drama",
+ "idx": 46,
+ "layout": "B",
+ "layout_name": "纯网格Grid视频卡片",
+ "style": "深色影院流媒体",
+ "hero": "wallr",
+ "nav": "n5",
+ "card": "tlt",
+ "footer": "f5",
+ "ratio": "4/5",
+ "heading": 4,
+ "interactions": [
+  "filter",
+  "progress",
+  "reveal",
+  "shrink"
+ ],
+ "module_order": [
+  "tags",
+  "grid_rec",
+  "grid_new",
+  "grid_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

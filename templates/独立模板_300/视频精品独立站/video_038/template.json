@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 38,
+ "layout": "K",
+ "layout_name": "多频道首页门户",
+ "style": "极简白底杂志流",
+ "hero": "split",
+ "nav": "n3",
+ "card": "min",
+ "footer": "f1",
+ "ratio": "4/5",
+ "heading": 3,
+ "interactions": [
+  "drawer",
+  "filter",
+  "progress",
+  "spot",
+  "tilt"
+ ],
+ "module_order": [
+  "rail_hot",
+  "chips_grid",
+  "portal"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

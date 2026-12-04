@@ -1,0 +1,30 @@
+{
+ "type": "comic",
+ "idx": 38,
+ "layout": "C",
+ "layout_name": "沉浸式大焦点图+分屏Hero",
+ "style": "樱花柔色动漫社区",
+ "hero": "split",
+ "nav": "n5",
+ "card": "frm",
+ "footer": "f2",
+ "ratio": "3/4",
+ "heading": 2,
+ "interactions": [
+  "filter",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "rail_hot",
+  "topics"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

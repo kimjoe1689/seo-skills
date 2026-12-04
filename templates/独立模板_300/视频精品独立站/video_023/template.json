@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 23,
+ "layout": "O",
+ "layout_name": "玻璃拟态多层卡片",
+ "style": "极简白底杂志流",
+ "hero": "searchc",
+ "nav": "n4",
+ "card": "sid",
+ "footer": "f1",
+ "ratio": "1/1",
+ "heading": 1,
+ "interactions": [
+  "backtop",
+  "filter",
+  "progress",
+  "search",
+  "ticker"
+ ],
+ "module_order": [
+  "grid_new",
+  "topics",
+  "rank"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

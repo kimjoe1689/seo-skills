@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 32,
+ "layout": "L",
+ "layout_name": "视频专题聚合页",
+ "style": "深色影院流媒体",
+ "hero": "slider",
+ "nav": "n2",
+ "card": "ovl",
+ "footer": "f5",
+ "ratio": "16/9",
+ "heading": 2,
+ "interactions": [
+  "filter",
+  "shrink",
+  "slider",
+  "tilt"
+ ],
+ "module_order": [
+  "rail_hot",
+  "topics",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

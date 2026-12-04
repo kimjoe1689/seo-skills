@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 18,
+ "layout": "L",
+ "layout_name": "视频专题聚合页",
+ "style": "Glassmorphism 玻璃拟态",
+ "hero": "slider",
+ "nav": "n3",
+ "card": "pil",
+ "footer": "f2",
+ "ratio": "16/9",
+ "heading": 0,
+ "interactions": [
+  "backtop",
+  "drawer",
+  "filter",
+  "reveal",
+  "slider"
+ ],
+ "module_order": [
+  "grid_new",
+  "topics",
+  "rail_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

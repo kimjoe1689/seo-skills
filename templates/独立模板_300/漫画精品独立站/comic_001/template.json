@@ -1,0 +1,33 @@
+{
+ "type": "comic",
+ "idx": 1,
+ "layout": "E",
+ "layout_name": "OTT流媒体频道横滑",
+ "style": "黑黄撞色榜单风",
+ "hero": "slider",
+ "nav": "n4",
+ "card": "blw",
+ "footer": "f2",
+ "ratio": "3/2",
+ "heading": 0,
+ "interactions": [
+  "filter",
+  "reveal",
+  "slider",
+  "ticker",
+  "tilt"
+ ],
+ "module_order": [
+  "rail_b",
+  "rail_d",
+  "rail_c",
+  "rail_a"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "type": "drama",
+ "idx": 13,
+ "layout": "E",
+ "layout_name": "OTT流媒体频道横滑",
+ "style": "暖色生活短视频社区",
+ "hero": "slider",
+ "nav": "n6",
+ "card": "sid",
+ "footer": "f1",
+ "ratio": "4/5",
+ "heading": 2,
+ "interactions": [
+  "progress",
+  "slider",
+  "spot",
+  "ticker"
+ ],
+ "module_order": [
+  "rail_d",
+  "rail_a",
+  "rail_c",
+  "rail_b"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

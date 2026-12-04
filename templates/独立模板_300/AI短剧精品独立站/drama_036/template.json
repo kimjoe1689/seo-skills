@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 36,
+ "layout": "F",
+ "layout_name": "榜单排行榜",
+ "style": "暖色生活短视频社区",
+ "hero": "searchc",
+ "nav": "n1",
+ "card": "pil",
+ "footer": "f1",
+ "ratio": "2/3",
+ "heading": 0,
+ "interactions": [
+  "progress",
+  "reveal",
+  "search",
+  "shrink"
+ ],
+ "module_order": [
+  "rank",
+  "grid_new",
+  "tags"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

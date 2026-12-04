@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 8,
+ "layout": "B",
+ "layout_name": "纯网格Grid视频卡片",
+ "style": "樱花柔色动漫社区",
+ "hero": "strip",
+ "nav": "n4",
+ "card": "pil",
+ "footer": "f4",
+ "ratio": "16/9",
+ "heading": 2,
+ "interactions": [
+  "filter",
+  "shrink",
+  "spot",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_hot",
+  "grid_rec",
+  "tags",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

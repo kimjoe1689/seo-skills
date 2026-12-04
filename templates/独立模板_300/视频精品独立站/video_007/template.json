@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 7,
+ "layout": "H",
+ "layout_name": "搜索聚合门户",
+ "style": "深色影院流媒体",
+ "hero": "searchl",
+ "nav": "n5",
+ "card": "pil",
+ "footer": "f6",
+ "ratio": "2/3",
+ "heading": 4,
+ "interactions": [
+  "search",
+  "shrink",
+  "spot",
+  "ticker",
+  "tilt"
+ ],
+ "module_order": [
+  "portal",
+  "tags",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

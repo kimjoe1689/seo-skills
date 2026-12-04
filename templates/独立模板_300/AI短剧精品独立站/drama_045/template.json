@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 45,
+ "layout": "M",
+ "layout_name": "热门榜单+编辑精选混合",
+ "style": "清爽蓝白知识视频站",
+ "hero": "searchl",
+ "nav": "n1",
+ "card": "sid",
+ "footer": "f3",
+ "ratio": "2/3",
+ "heading": 3,
+ "interactions": [
+  "filter",
+  "progress",
+  "reveal",
+  "search"
+ ],
+ "module_order": [
+  "grid_new",
+  "tags",
+  "duo"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

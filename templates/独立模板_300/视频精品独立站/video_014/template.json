@@ -1,0 +1,30 @@
+{
+ "type": "video",
+ "idx": 14,
+ "layout": "C",
+ "layout_name": "沉浸式大焦点图+分屏Hero",
+ "style": "赛博霓虹视频平台",
+ "hero": "full",
+ "nav": "n5",
+ "card": "frm",
+ "footer": "f2",
+ "ratio": "4/3",
+ "heading": 3,
+ "interactions": [
+  "backtop",
+  "progress",
+  "reveal"
+ ],
+ "module_order": [
+  "grid_new",
+  "rail_hot",
+  "topics"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

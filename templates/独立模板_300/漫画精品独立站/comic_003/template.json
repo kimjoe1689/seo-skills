@@ -1,0 +1,30 @@
+{
+ "type": "comic",
+ "idx": 3,
+ "layout": "C",
+ "layout_name": "沉浸式大焦点图+分屏Hero",
+ "style": "清爽蓝白知识视频站",
+ "hero": "full",
+ "nav": "n6",
+ "card": "tlt",
+ "footer": "f6",
+ "ratio": "3/4",
+ "heading": 1,
+ "interactions": [
+  "reveal",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "topics",
+  "rail_hot",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

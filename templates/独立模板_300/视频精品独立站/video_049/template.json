@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 49,
+ "layout": "B",
+ "layout_name": "纯网格Grid视频卡片",
+ "style": "蓝紫科技媒体风",
+ "hero": "wallr",
+ "nav": "n6",
+ "card": "tlt",
+ "footer": "f4",
+ "ratio": "1/1",
+ "heading": 2,
+ "interactions": [
+  "filter",
+  "shrink",
+  "spot",
+  "ticker"
+ ],
+ "module_order": [
+  "tags",
+  "grid_rec",
+  "grid_new",
+  "grid_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "type": "video",
+ "idx": 9,
+ "layout": "M",
+ "layout_name": "热门榜单+编辑精选混合",
+ "style": "极简白底杂志流",
+ "hero": "split",
+ "nav": "n4",
+ "card": "gls",
+ "footer": "f5",
+ "ratio": "16/9",
+ "heading": 1,
+ "interactions": [
+  "filter",
+  "progress",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "tags",
+  "duo"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,33 @@
+{
+ "type": "drama",
+ "idx": 4,
+ "layout": "H",
+ "layout_name": "搜索聚合门户",
+ "style": "深色影院流媒体",
+ "hero": "searchc",
+ "nav": "n3",
+ "card": "ovl",
+ "footer": "f2",
+ "ratio": "1/1",
+ "heading": 2,
+ "interactions": [
+  "drawer",
+  "filter",
+  "progress",
+  "reveal",
+  "search",
+  "tilt"
+ ],
+ "module_order": [
+  "tags",
+  "grid_new",
+  "portal"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

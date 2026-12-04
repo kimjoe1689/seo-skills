@@ -1,0 +1,33 @@
+{
+ "type": "comic",
+ "idx": 41,
+ "layout": "M",
+ "layout_name": "热门榜单+编辑精选混合",
+ "style": "黑黄撞色榜单风",
+ "hero": "slider",
+ "nav": "n3",
+ "card": "pil",
+ "footer": "f6",
+ "ratio": "3/2",
+ "heading": 1,
+ "interactions": [
+  "drawer",
+  "filter",
+  "progress",
+  "shrink",
+  "slider",
+  "tilt"
+ ],
+ "module_order": [
+  "duo",
+  "tags",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

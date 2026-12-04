@@ -1,0 +1,30 @@
+{
+ "type": "drama",
+ "idx": 27,
+ "layout": "C",
+ "layout_name": "沉浸式大焦点图+分屏Hero",
+ "style": "银灰科技视频平台",
+ "hero": "full",
+ "nav": "n5",
+ "card": "tlt",
+ "footer": "f2",
+ "ratio": "9/16",
+ "heading": 3,
+ "interactions": [
+  "reveal",
+  "shrink",
+  "spot"
+ ],
+ "module_order": [
+  "topics",
+  "grid_new",
+  "rail_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

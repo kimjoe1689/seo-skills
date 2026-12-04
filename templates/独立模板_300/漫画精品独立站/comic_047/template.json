@@ -1,0 +1,31 @@
+{
+ "type": "comic",
+ "idx": 47,
+ "layout": "K",
+ "layout_name": "多频道首页门户",
+ "style": "樱花柔色动漫社区",
+ "hero": "full",
+ "nav": "n5",
+ "card": "pil",
+ "footer": "f6",
+ "ratio": "3/2",
+ "heading": 2,
+ "interactions": [
+  "backtop",
+  "progress",
+  "reveal",
+  "tilt"
+ ],
+ "module_order": [
+  "portal",
+  "chips_grid",
+  "rail_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

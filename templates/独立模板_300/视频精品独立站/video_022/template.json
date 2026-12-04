@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 22,
+ "layout": "B",
+ "layout_name": "纯网格Grid视频卡片",
+ "style": "Glassmorphism 玻璃拟态",
+ "hero": "wallr",
+ "nav": "n3",
+ "card": "gls",
+ "footer": "f2",
+ "ratio": "16/9",
+ "heading": 1,
+ "interactions": [
+  "backtop",
+  "drawer",
+  "shrink",
+  "ticker"
+ ],
+ "module_order": [
+  "grid_new",
+  "grid_rec",
+  "grid_hot",
+  "tags"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

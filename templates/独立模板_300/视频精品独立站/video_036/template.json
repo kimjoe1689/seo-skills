@@ -1,0 +1,31 @@
+{
+ "type": "video",
+ "idx": 36,
+ "layout": "E",
+ "layout_name": "OTT流媒体频道横滑",
+ "style": "深色影院流媒体",
+ "hero": "full",
+ "nav": "n4",
+ "card": "ovl",
+ "footer": "f6",
+ "ratio": "2/3",
+ "heading": 3,
+ "interactions": [
+  "backtop",
+  "filter",
+  "reveal"
+ ],
+ "module_order": [
+  "rail_c",
+  "rail_a",
+  "rail_b",
+  "rail_d"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

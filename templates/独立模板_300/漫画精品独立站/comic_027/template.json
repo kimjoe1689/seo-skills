@@ -1,0 +1,32 @@
+{
+ "type": "comic",
+ "idx": 27,
+ "layout": "B",
+ "layout_name": "纯网格Grid视频卡片",
+ "style": "暖色生活短视频社区",
+ "hero": "split",
+ "nav": "n3",
+ "card": "blw",
+ "footer": "f6",
+ "ratio": "2/3",
+ "heading": 1,
+ "interactions": [
+  "backtop",
+  "drawer",
+  "reveal",
+  "shrink"
+ ],
+ "module_order": [
+  "tags",
+  "grid_hot",
+  "grid_rec",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

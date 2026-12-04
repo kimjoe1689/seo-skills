@@ -1,0 +1,30 @@
+{
+ "type": "drama",
+ "idx": 29,
+ "layout": "F",
+ "layout_name": "榜单排行榜",
+ "style": "银灰科技视频平台",
+ "hero": "split",
+ "nav": "n1",
+ "card": "min",
+ "footer": "f4",
+ "ratio": "4/5",
+ "heading": 1,
+ "interactions": [
+  "progress",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "rank",
+  "tags",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "type": "video",
+ "idx": 17,
+ "layout": "D",
+ "layout_name": "杂志专题流",
+ "style": "高级黑金影视门户",
+ "hero": "split",
+ "nav": "n5",
+ "card": "gls",
+ "footer": "f5",
+ "ratio": "3/2",
+ "heading": 4,
+ "interactions": [
+  "reveal",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "topics",
+  "rank",
+  "mag"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

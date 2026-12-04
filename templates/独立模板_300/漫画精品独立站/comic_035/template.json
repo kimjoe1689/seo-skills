@@ -1,0 +1,30 @@
+{
+ "type": "comic",
+ "idx": 35,
+ "layout": "L",
+ "layout_name": "视频专题聚合页",
+ "style": "高级黑金影视门户",
+ "hero": "wallr",
+ "nav": "n1",
+ "card": "gls",
+ "footer": "f5",
+ "ratio": "16/9",
+ "heading": 2,
+ "interactions": [
+  "filter",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "topics",
+  "rail_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

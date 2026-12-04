@@ -1,0 +1,32 @@
+{
+ "type": "comic",
+ "idx": 8,
+ "layout": "J",
+ "layout_name": "沉浸式封面墙",
+ "style": "深色影院流媒体",
+ "hero": "wallr",
+ "nav": "n3",
+ "card": "blw",
+ "footer": "f2",
+ "ratio": "1/1",
+ "heading": 1,
+ "interactions": [
+  "backtop",
+  "drawer",
+  "filter",
+  "reveal",
+  "spot"
+ ],
+ "module_order": [
+  "wallgrid",
+  "grid_new",
+  "tags"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

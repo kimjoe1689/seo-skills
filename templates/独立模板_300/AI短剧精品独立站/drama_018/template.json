@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 18,
+ "layout": "O",
+ "layout_name": "玻璃拟态多层卡片",
+ "style": "赛博霓虹视频平台",
+ "hero": "searchc",
+ "nav": "n4",
+ "card": "tlt",
+ "footer": "f1",
+ "ratio": "1/1",
+ "heading": 0,
+ "interactions": [
+  "backtop",
+  "search",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "grid_new",
+  "topics",
+  "rank"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

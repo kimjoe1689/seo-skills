@@ -1,0 +1,31 @@
+{
+ "type": "comic",
+ "idx": 42,
+ "layout": "D",
+ "layout_name": "杂志专题流",
+ "style": "赛博霓虹视频平台",
+ "hero": "full",
+ "nav": "n4",
+ "card": "frm",
+ "footer": "f5",
+ "ratio": "2/3",
+ "heading": 1,
+ "interactions": [
+  "backtop",
+  "shrink",
+  "spot"
+ ],
+ "module_order": [
+  "rank",
+  "mag",
+  "topics",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

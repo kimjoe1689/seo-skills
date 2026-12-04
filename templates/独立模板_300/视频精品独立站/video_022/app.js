@@ -1,0 +1,6 @@
+(function(){"use strict";
+var hd=document.querySelector('.a_0qs5r2');if(hd){addEventListener('scroll',function(){hd.classList.toggle('s_l0uhah',scrollY>24)},{passive:true})}
+var bt=document.querySelector('.o_bol78');if(bt){addEventListener('scroll',function(){bt.classList.toggle('d_cw6q3u',scrollY>480)},{passive:true});bt.addEventListener('click',function(){scrollTo({top:0,behavior:'smooth'})})}
+var bg=document.querySelector('.s_9v0a3'),nv=document.querySelector('.u_khkqh0'),mk=document.querySelector('.c_4i3rev');function tg(o){[bg,nv,mk].forEach(function(n){n&&n.classList.toggle('x_buhlat',o)})}if(bg){bg.addEventListener('click',function(){tg(!nv.classList.contains('x_buhlat'))});mk&&mk.addEventListener('click',function(){tg(false)});nv.addEventListener('click',function(e){if(e.target.tagName==='A')tg(false)})}
+var bg=document.querySelector('.s_9v0a3'),nv=document.querySelector('.u_khkqh0'),mk=document.querySelector('.c_4i3rev');function tg(o){[bg,nv,mk].forEach(function(n){n&&n.classList.toggle('x_buhlat',o)})}if(bg){bg.addEventListener('click',function(){tg(!nv.classList.contains('x_buhlat'))});mk&&mk.addEventListener('click',function(){tg(false)});nv.addEventListener('click',function(e){if(e.target.tagName==='A')tg(false)})}
+})();

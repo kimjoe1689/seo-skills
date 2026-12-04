@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 33,
+ "layout": "F",
+ "layout_name": "榜单排行榜",
+ "style": "清爽蓝白知识视频站",
+ "hero": "strip",
+ "nav": "n1",
+ "card": "gls",
+ "footer": "f2",
+ "ratio": "2/3",
+ "heading": 2,
+ "interactions": [
+  "backtop",
+  "filter",
+  "shrink",
+  "tilt"
+ ],
+ "module_order": [
+  "tags",
+  "grid_new",
+  "rank"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

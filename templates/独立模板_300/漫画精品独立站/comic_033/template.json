@@ -1,0 +1,30 @@
+{
+ "type": "comic",
+ "idx": 33,
+ "layout": "G",
+ "layout_name": "时间线叙事",
+ "style": "黑黄撞色榜单风",
+ "hero": "split",
+ "nav": "n4",
+ "card": "pil",
+ "footer": "f4",
+ "ratio": "4/5",
+ "heading": 2,
+ "interactions": [
+  "backtop",
+  "shrink",
+  "spot"
+ ],
+ "module_order": [
+  "timeline",
+  "rail_hot",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

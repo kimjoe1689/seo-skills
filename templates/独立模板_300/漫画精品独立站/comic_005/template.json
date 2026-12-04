@@ -1,0 +1,30 @@
+{
+ "type": "comic",
+ "idx": 5,
+ "layout": "G",
+ "layout_name": "时间线叙事",
+ "style": "高级黑金影视门户",
+ "hero": "full",
+ "nav": "n6",
+ "card": "pil",
+ "footer": "f6",
+ "ratio": "4/5",
+ "heading": 3,
+ "interactions": [
+  "backtop",
+  "progress",
+  "tilt"
+ ],
+ "module_order": [
+  "rail_hot",
+  "grid_new",
+  "timeline"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

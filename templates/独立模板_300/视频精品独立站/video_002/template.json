@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 2,
+ "layout": "D",
+ "layout_name": "杂志专题流",
+ "style": "赛博霓虹视频平台",
+ "hero": "strip",
+ "nav": "n4",
+ "card": "ovl",
+ "footer": "f4",
+ "ratio": "4/5",
+ "heading": 4,
+ "interactions": [
+  "filter",
+  "progress",
+  "spot",
+  "ticker"
+ ],
+ "module_order": [
+  "mag",
+  "rank",
+  "topics",
+  "grid_new"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

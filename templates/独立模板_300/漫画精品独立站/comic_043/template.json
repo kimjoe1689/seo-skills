@@ -1,0 +1,31 @@
+{
+ "type": "comic",
+ "idx": 43,
+ "layout": "D",
+ "layout_name": "杂志专题流",
+ "style": "Glassmorphism 玻璃拟态",
+ "hero": "full",
+ "nav": "n5",
+ "card": "min",
+ "footer": "f3",
+ "ratio": "3/4",
+ "heading": 4,
+ "interactions": [
+  "backtop",
+  "filter",
+  "spot"
+ ],
+ "module_order": [
+  "mag",
+  "topics",
+  "grid_new",
+  "rank"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

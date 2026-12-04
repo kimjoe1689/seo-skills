@@ -1,0 +1,43 @@
+{
+ "line": "…",
+ "name": "…",
+ "domain": "…",
+ "theme": "…",
+ "desc": "…",
+ "intro": "…",
+ "year": "2026",
+ "hm_extra": "{{BAIDU_TONGJI_ID}}",
+ "hm_only": true,
+ "channels": [
+  {
+   "name": "…",
+   "slug": "tiantang-shuku",
+   "desc": "…",
+   "items": [
+    {
+     "id": "c01",
+     "title": "…",
+     "cover": "covers/c01.jpg",
+     "summary": "…",
+     "body": "…",
+     "tags": [
+      "…",
+      "…"
+     ],
+     "date": "2026-11-18",
+     "chapters": [
+      {
+       "label": "…",
+       "pages": [
+        "…",
+        "…"
+       ],
+       "text": "…"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "home_title": "…"
+}

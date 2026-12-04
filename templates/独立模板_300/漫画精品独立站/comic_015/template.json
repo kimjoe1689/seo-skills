@@ -1,0 +1,32 @@
+{
+ "type": "comic",
+ "idx": 15,
+ "layout": "N",
+ "layout_name": "影院级深色内容流",
+ "style": "银灰科技视频平台",
+ "hero": "slider",
+ "nav": "n6",
+ "card": "gls",
+ "footer": "f6",
+ "ratio": "3/4",
+ "heading": 3,
+ "interactions": [
+  "progress",
+  "reveal",
+  "shrink",
+  "slider",
+  "spot"
+ ],
+ "module_order": [
+  "rail_hot",
+  "tags",
+  "feed"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

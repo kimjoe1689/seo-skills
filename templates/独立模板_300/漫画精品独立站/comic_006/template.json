@@ -1,0 +1,31 @@
+{
+ "type": "comic",
+ "idx": 6,
+ "layout": "F",
+ "layout_name": "榜单排行榜",
+ "style": "黑黄撞色榜单风",
+ "hero": "searchc",
+ "nav": "n1",
+ "card": "pil",
+ "footer": "f2",
+ "ratio": "3/2",
+ "heading": 2,
+ "interactions": [
+  "reveal",
+  "search",
+  "shrink",
+  "ticker"
+ ],
+ "module_order": [
+  "grid_new",
+  "rank",
+  "tags"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

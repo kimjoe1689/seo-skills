@@ -1,0 +1,31 @@
+{
+ "type": "drama",
+ "idx": 22,
+ "layout": "K",
+ "layout_name": "多频道首页门户",
+ "style": "赛博霓虹视频平台",
+ "hero": "split",
+ "nav": "n2",
+ "card": "min",
+ "footer": "f6",
+ "ratio": "1/1",
+ "heading": 3,
+ "interactions": [
+  "backtop",
+  "shrink",
+  "spot",
+  "ticker"
+ ],
+ "module_order": [
+  "chips_grid",
+  "portal",
+  "rail_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

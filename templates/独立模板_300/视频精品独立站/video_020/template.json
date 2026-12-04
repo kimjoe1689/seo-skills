@@ -1,0 +1,32 @@
+{
+ "type": "video",
+ "idx": 20,
+ "layout": "N",
+ "layout_name": "影院级深色内容流",
+ "style": "樱花柔色动漫社区",
+ "hero": "slider",
+ "nav": "n4",
+ "card": "blw",
+ "footer": "f3",
+ "ratio": "4/3",
+ "heading": 3,
+ "interactions": [
+  "backtop",
+  "filter",
+  "reveal",
+  "slider",
+  "spot"
+ ],
+ "module_order": [
+  "feed",
+  "tags",
+  "rail_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

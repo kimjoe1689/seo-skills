@@ -1,0 +1,31 @@
+{
+ "type": "video",
+ "idx": 19,
+ "layout": "C",
+ "layout_name": "沉浸式大焦点图+分屏Hero",
+ "style": "极简白底杂志流",
+ "hero": "split",
+ "nav": "n6",
+ "card": "ovl",
+ "footer": "f5",
+ "ratio": "4/3",
+ "heading": 2,
+ "interactions": [
+  "filter",
+  "progress",
+  "reveal",
+  "spot"
+ ],
+ "module_order": [
+  "topics",
+  "grid_new",
+  "rail_hot"
+ ],
+ "placeholders": [
+  "{{SITE_NAME}}",
+  "{{SITE_DESC}}",
+  "{{SITE_KEYWORDS}}",
+  "{{DOMAIN}}",
+  "{{YEAR}}"
+ ]
+}

@@ -1,0 +1,32 @@
+# secrets / local config
+config.json
+**/config.local.json
+bing_state.json
+**/credentials*.json
+**/service_account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# local sample / batch outputs
+samples/**/build/
+建站批量/
+build-site-state/
+*.log
+
+# keys / certs / tokens
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+*.token
+.env
+.env.*
+
+!.gitignore
+!config.example.json
