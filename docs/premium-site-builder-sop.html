@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>premium-site-builder SOP — 精品静态站建站操作手册</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --panel: #fff; --text: #1c2430; --muted: #5b6573; --line: #dde3ea;
+    --accent: #0f766e; --accent-soft: #ecfdf8; --code-bg: #0f172a; --code-text: #e2e8f0;
+    --ok: #047857; --warn: #b45309; --bad: #b91c1c; --side: 280px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    font: 15px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: var(--text); background: var(--bg);
+  }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: .88em; }
+  :not(pre) > code { background: #e8eef2; padding: .1em .35em; border-radius: 4px; word-break: break-word; }
+
+  .layout { display: flex; min-height: 100vh; }
+  nav.toc {
+    position: sticky; top: 0; align-self: flex-start; width: var(--side); height: 100vh;
+    overflow-y: auto; padding: 28px 18px; border-right: 1px solid var(--line);
+    background: var(--panel); flex-shrink: 0;
+  }
+  nav.toc .brand { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+  nav.toc .sub { color: var(--muted); font-size: 12px; margin-bottom: 18px; line-height: 1.5; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; }
+  nav.toc li { margin: 2px 0; }
+  nav.toc a {
+    display: block; padding: 6px 10px; border-radius: 6px; color: var(--text);
+    text-decoration: none; font-size: 14px;
+  }
+  nav.toc a:hover { background: #eef2f5; }
+  nav.toc a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  nav.toc ol ol { margin-left: 10px; }
+  nav.toc ol ol a { font-size: 13px; color: var(--muted); padding: 3px 10px; }
+  .toc-toggle { display: none; }
+
+  main { flex: 1; min-width: 0; padding: 40px 48px 120px; max-width: 1040px; }
+  header.hero h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.3; }
+  header.hero p { margin: 0; color: var(--muted); }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+  }
+  .meta span {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    background: #e8eef2; color: var(--muted);
+  }
+  section {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 26px 30px; margin-top: 26px;
+  }
+  section > h2 {
+    margin: 0 0 14px; font-size: 22px; display: flex; gap: 10px; align-items: center;
+  }
+  section > h2 .num {
+    display: inline-grid; place-items: center; width: 30px; height: 30px;
+    border-radius: 50%; background: var(--accent); color: #fff; font-size: 15px; flex-shrink: 0;
+  }
+  h3 { margin: 24px 0 8px; font-size: 17px; }
+  h3:first-of-type { margin-top: 8px; }
+  ol.steps { padding-left: 22px; }
+  ol.steps > li { margin: 6px 0; }
+  ul.clean { padding-left: 20px; }
+  ul.clean li { margin: 4px 0; }
+
+  .flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 16px 0 8px; }
+  .flow .box {
+    flex: 1 1 120px; border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; background: #f8fafb; min-width: 110px;
+  }
+  .flow .box b { display: block; font-size: 14px; }
+  .flow .box small { color: var(--muted); display: block; line-height: 1.5; margin-top: 4px; }
+  .flow .arrow { align-self: center; color: var(--accent); font-size: 20px; font-weight: 700; }
+  .flow .box.gate { background: #fff7ed; border-color: #fdba74; }
+  .flow .box.stop { background: #fef2f2; border-color: #fca5a5; }
+
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 14px; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f8; white-space: nowrap; }
+
+  .callout {
+    border-left: 4px solid var(--accent); background: var(--accent-soft);
+    padding: 10px 14px; border-radius: 6px; margin: 14px 0;
+  }
+  .callout.warn { border-color: var(--warn); background: #fffbeb; }
+  .callout.bad { border-color: var(--bad); background: #fef2f2; }
+  .callout.ok { border-color: var(--ok); background: #ecfdf5; }
+
+  .code { position: relative; margin: 12px 0; }
+  .code pre {
+    margin: 0; background: var(--code-bg); color: var(--code-text); border-radius: 8px;
+    padding: 14px 16px; overflow-x: auto; font-size: 13px; line-height: 1.6;
+  }
+  .code .lang {
+    position: absolute; left: 12px; top: -9px; background: #334155; color: #cbd5e1;
+    font-size: 11px; padding: 0 6px; border-radius: 4px;
+  }
+  .copy-btn {
+    position: absolute; top: 8px; right: 8px; border: 1px solid #475569;
+    background: #1e293b; color: #e2e8f0; border-radius: 6px; font-size: 12px;
+    padding: 3px 10px; cursor: pointer; opacity: .85;
+  }
+  .copy-btn:hover { opacity: 1; }
+  .copy-btn.done { background: var(--ok); border-color: var(--ok); }
+
+  .prompt {
+    border: 1px dashed #94a3b8; border-radius: 10px; padding: 12px 14px;
+    background: #f8fafc; margin: 12px 0; white-space: pre-wrap; font-size: 14px;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fafbfc;
+  }
+  .card b { display: block; margin-bottom: 4px; }
+  .card small { color: var(--muted); }
+  .faq dt { font-weight: 700; margin-top: 18px; }
+  .faq dd { margin: 4px 0 0 0; }
+  footer { color: var(--muted); font-size: 13px; margin-top: 30px; text-align: center; }
+
+  @media (max-width: 900px) {
+    .layout { display: block; }
+    nav.toc {
+      position: fixed; z-index: 20; left: 0; top: 0; width: 82vw; max-width: 320px;
+      transform: translateX(-105%); transition: transform .2s;
+      box-shadow: 0 0 30px rgba(0,0,0,.15);
+    }
+    nav.toc.open { transform: none; }
+    .toc-toggle {
+      display: block; position: fixed; z-index: 21; right: 14px; bottom: 14px; border: 0;
+      border-radius: 999px; background: var(--accent); color: #fff; padding: 10px 16px;
+      font-size: 14px; box-shadow: 0 4px 14px rgba(15,118,110,.35);
+    }
+    main { padding: 22px 14px 90px; }
+    section { padding: 18px 16px; }
+    header.hero h1 { font-size: 22px; }
+    .flow .arrow { transform: rotate(90deg); width: 100%; text-align: center; }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+  @media print {
+    nav.toc, .toc-toggle, .copy-btn { display: none; }
+    main { max-width: none; }
+    section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc" id="toc">
+    <div class="brand">premium-site-builder</div>
+    <div class="sub">精品静态站建站 SOP<br>视频 / 漫画 / AI短剧</div>
+    <ol>
+      <li><a href="#s1">1. 总览与节奏</a>
+        <ol>
+          <li><a href="#s1-flow">主链路</a></li>
+          <li><a href="#s1-paths">路径约定</a></li>
+        </ol>
+      </li>
+      <li><a href="#s2">2. 铁律（必守）</a></li>
+      <li><a href="#s3">3. 准备输入与配置</a>
+        <ol>
+          <li><a href="#s3-config">config.json</a></li>
+          <li><a href="#s3-domains">域名表 / 词库</a></li>
+        </ol>
+      </li>
+      <li><a href="#s4">4. 本地抽检与自检</a></li>
+      <li><a href="#s5">5. 批量建站</a>
+        <ol>
+          <li><a href="#s5-dry">dry-run</a></li>
+          <li><a href="#s5-local">local-only</a></li>
+          <li><a href="#s5-content">内容标准</a></li>
+        </ol>
+      </li>
+      <li><a href="#s6">6. 部署与线上验收</a></li>
+      <li><a href="#s7">7. 推送与必应</a></li>
+      <li><a href="#s8">8. 操作员提示命令</a></li>
+      <li><a href="#s9">9. 踩坑与排障</a></li>
+    </ol>
+  </nav>
+  <button class="toc-toggle" id="tocToggle" type="button">目录</button>
+
+  <main>
+    <header class="hero">
+      <h1>premium-site-builder SOP</h1>
+      <p>用 <code>skill/premium-site-builder</code> 批量构建视频 / 漫画 / AI短剧精品静态站：从配置、抽检、本地渲染门禁，到授权后的部署、验收与推送。浏览器直接打开本文件即可对照操作。</p>
+      <div class="meta">
+        <span>仓库入口：START_HERE.md</span>
+        <span>技能：skill/premium-site-builder</span>
+        <span>构建 ≠ 部署 ≠ 推送</span>
+      </div>
+    </header>
+
+    <!-- 1 -->
+    <section id="s1">
+      <h2><span class="num">1</span>总览与节奏</h2>
+      <p>默认节奏：<strong>先样例 → 再批量本地构建 → 自检 0 问题 → 等“部署” → 线上验收 → 等“推送”</strong>。完成指定范围后立即停，保留词库游标，等新指令。</p>
+
+      <h3 id="s1-flow">主链路</h3>
+      <div class="flow" role="img" aria-label="从配置到推送的主链路">
+        <div class="box"><b>配置</b><small>config.json<br>域名表 / 词库 / 素材池</small></div>
+        <div class="arrow">→</div>
+        <div class="box"><b>抽检</b><small>三类各 1 套样例<br>make_type_sample</small></div>
+        <div class="arrow">→</div>
+        <div class="box"><b>自检</b><small>preflight_check<br>只读，不部署</small></div>
+        <div class="arrow">→</div>
+        <div class="box gate"><b>dry-run</b><small>只出 plan.json<br>不写站、不连服务器</small></div>
+        <div class="arrow">→</div>
+        <div class="box gate"><b>local-only</b><small>本地渲染 + 门禁<br>仍不部署</small></div>
+        <div class="arrow">→</div>
+        <div class="box stop"><b>部署</b><small>需操作员授权<br>deploy_batch_par</small></div>
+        <div class="arrow">→</div>
+        <div class="box stop"><b>推送</b><small>需再次授权<br>IndexNow / 必应</small></div>
+      </div>
+      <div class="callout warn">橙色步骤可本地安全跑；红色步骤<strong>未授权禁止执行</strong>。拿不准先问操作员。</div>
+
+      <h3 id="s1-paths">路径约定</h3>
+      <table>
+        <thead><tr><th>路径</th><th>用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>skill/premium-site-builder/scripts/</code></td><td>引擎 / 门禁 / pipeline（唯一主入口）</td></tr>
+          <tr><td><code>scripts/</code></td><td>仓库入口：样例、自检、批量调度</td></tr>
+          <tr><td><code>scripts/build/</code></td><td>历史批次对照，<strong>不要</strong>当主入口</td></tr>
+          <tr><td><code>config.json</code></td><td>服务器、统计、Bing、CF、词库路径（gitignore）</td></tr>
+          <tr><td><code>建站批量/batch_&lt;名&gt;/</code></td><td>批次产出：plan / report / 站点目录</td></tr>
+          <tr><td><code>build-site-state/</code></td><td>词库游标台账 <code>allocation.json</code></td></tr>
+          <tr><td><code>templates/独立模板_300/</code></td><td>视频 / 漫画 / AI短剧实体模板（当前各 50 套）</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 2 -->
+    <section id="s2">
+      <h2><span class="num">2</span>铁律（必守）</h2>
+      <div class="grid2">
+        <div class="card">
+          <b>节奏</b>
+          <small>先样例后批量；构建 ≠ 部署；部署后不自动推送；做完指定范围就停。</small>
+        </div>
+        <div class="card">
+          <b>词库</b>
+          <small>按非空物理行原顺序取，不随机/排序/改写；一行词只给一个站；重试恢复原计划，不多读一行。</small>
+        </div>
+        <div class="card">
+          <b>内容</b>
+          <small>只用 AI 原创；标题与类型一致；不编造播放量、授权、官方关系；不冒称实拍/正版。</small>
+        </div>
+        <div class="card">
+          <b>安全</b>
+          <small>改线上先备份；nginx 先 <code>nginx -t</code>；SSH 命令合并执行；凭据不进日志/公开文件。</small>
+        </div>
+      </div>
+      <div class="callout bad" style="margin-top:16px">
+        禁止：未授权部署/推送、装假证书、杀操作员本机 Chrome、用 <code>( ... ) &amp;</code> 起脱管后台链、把密钥写进仓库。
+      </div>
+      <p>完整条文见 <code>docs/00_铁律.md</code>。</p>
+    </section>
+
+    <!-- 3 -->
+    <section id="s3">
+      <h2><span class="num">3</span>准备输入与配置</h2>
+      <p>触发技能前先确认（缺啥问啥，已有就直接干）：</p>
+      <ol class="steps">
+        <li>域名表（域名已解析到服务器 IP 段）</li>
+        <li>关键词词库（视频 / 漫画 / 短剧，一行一条）</li>
+        <li>百度统计 ID（32 位 hex）</li>
+        <li>范围（哪些域名 / 多少站）与是否需要部署</li>
+        <li><code>config.json</code> 服务器与凭据（本地样例可先不填真 IP）</li>
+      </ol>
+
+      <h3 id="s3-config">config.json</h3>
+      <div class="code">
+        <span class="lang">powershell</span>
+<pre>copy config.example.json config.json
+# 编辑：本地可先用假 IP；正式部署再填 server / 统计 / Bing / CF
+
+$PY = "C:\Users\kimjo\.local\bin\python3.12.exe"
+# 或写入 config.json → local.python</pre>
+      </div>
+      <table>
+        <thead><tr><th>字段</th><th>说明</th></tr></thead>
+        <tbody>
+          <tr><td><code>server.ip / ssh_port / ssh_key</code></td><td>部署目标；本地渲染可不填真 IP</td></tr>
+          <tr><td><code>server.ip_prefixes</code></td><td>DNS 解析校验用的 IP 前缀</td></tr>
+          <tr><td><code>baidu_tongji_id</code></td><td>写入站点 hm.js</td></tr>
+          <tr><td><code>paths.keyword_libs</code></td><td><code>data/keywords/{drama,video,comic}.txt</code></td></tr>
+          <tr><td><code>paths.domain_list</code></td><td><code>data/domains.txt</code></td></tr>
+          <tr><td><code>bing.* / cloudflare.*</code></td><td>推送 / 接 CF 时再填；CF Token 优先环境变量</td></tr>
+        </tbody>
+      </table>
+
+      <h3 id="s3-domains">域名表 / 词库格式</h3>
+      <p>域名表 <code>data/domains.txt</code>：</p>
+      <div class="code">
+        <span class="lang">text</span>
+<pre># prefix|根域[|关键词|配词...]
+# ai=短剧, www/@/hk=视频, mh=漫画
+ai|example.com|晨光短剧|竖屏故事|都市小品
+www|example.com|镜语风光01|风光视频|本地精选
+mh|example.com|画册校园01|校园漫画|分话阅读</pre>
+      </div>
+      <ul class="clean">
+        <li><code>|</code> 左侧第一字段 = <strong>主词 / 品牌词</strong>，其余 = 配词</li>
+        <li><code>@|根域</code> 与 <code>www|根域</code> 是同一站（站点 <code>www.根域</code>，根域 301 到 www）</li>
+        <li>词库汇总也可看仓库根目录 <code>key-words.txt</code>（【短剧】【视频】【漫画】分节）</li>
+        <li>初始化测试词库与占位图：<code>scripts/init_keywords_and_assets.py</code></li>
+      </ul>
+    </section>
+
+    <!-- 4 -->
+    <section id="s4">
+      <h2><span class="num">4</span>本地抽检与自检</h2>
+      <h3>4.1 三类各抽 1 套</h3>
+      <div class="code">
+        <span class="lang">powershell</span>
+<pre>&amp; $PY scripts\make_type_sample.py --type drama --template-index 1 --build-check
+&amp; $PY scripts\make_type_sample.py --type video --template-index 1 --build-check
+&amp; $PY scripts\make_type_sample.py --type comic --template-index 1 --build-check</pre>
+      </div>
+      <p>预览目录：<code>samples/&lt;type&gt;_spot/build/</code>。先给操作员看样例，同意后再开批。</p>
+
+      <h3>4.2 上线前自检（只读）</h3>
+      <div class="code">
+        <span class="lang">powershell</span>
+<pre>&amp; $PY scripts\preflight_check.py
+&amp; $PY scripts\preflight_check.py --check-dns
+&amp; $PY scripts\preflight_check.py --check-remote</pre>
+      </div>
+      <p>检查：<code>config.json</code> 必填、SSH 密钥存在、域名表格式/重复；可选 DNS A 记录、SSH / Nginx / 站点目录可写。</p>
+      <div class="callout ok">自检通过 ≠ 可以部署。部署仍需操作员明确说「部署」。</div>
+    </section>
+
+    <!-- 5 -->
+    <section id="s5">
+      <h2><span class="num">5</span>批量建站</h2>
+      <p>仓库调度入口：<code>scripts/batch_run.py</code>。底层流水线在 <code>skill/premium-site-builder/scripts/pipeline/</code>：</p>
+      <p><code>plan_batch</code> → <code>pick_assets</code> → 写作 <code>content.json</code> → <code>render_media</code> → 构建 / 门禁 →（授权后）部署 → 验收 →（授权后）推送。</p>
+
+      <h3 id="s5-dry">5.1 只预览分配（推荐先跑）</h3>
+      <div class="code">
+        <span class="lang">powershell</span>
+<pre>&amp; $PY scripts\batch_run.py --batch demo3 --dry-run</pre>
+      </div>
+      <p>产出：<code>建站批量/batch_demo3/plan.json</code>。不写站点、不连服务器、不改台账。</p>
+
+      <h3 id="s5-local">5.2 本地批量渲染 + 门禁</h3>
+      <div class="code">
+        <span class="lang">powershell</span>
+<pre>&amp; $PY scripts\batch_run.py --batch demo3 --local-only</pre>
+      </div>
+      <ul class="clean">
+        <li>单站失败不中断整批</li>
+        <li>汇总：<code>建站批量/batch_demo3/local_report.json</code></li>
+        <li>门禁：<code>check_site.py</code> 必须 <strong>0 错误</strong> 才算该站通过</li>
+        <li>截图：桌面 1280 + 手机 390；无横向溢出、首屏标题不压视频</li>
+      </ul>
+
+      <h3 id="s5-content">5.3 内容最低标准</h3>
+      <table>
+        <thead><tr><th>对象</th><th>最低要求</th></tr></thead>
+        <tbody>
+          <tr><td>频道</td><td>≥4 个（视频建议 5~6）；每频道 ≥4 条；全站 ≥16 条</td></tr>
+          <tr><td>标签 / 专题页</td><td>≥4 条真实条目；空标签页不生成</td></tr>
+          <tr><td>详情正文</td><td>原创 380~480 字（门禁下限 380），结合全部配词</td></tr>
+          <tr><td>短剧 / 漫画</td><td>每部 ≥4 分集或有页面的章节</td></tr>
+          <tr><td>首页导语</td><td>≥150 字；每频道模块 ≥4 条</td></tr>
+          <tr><td>标题</td><td><code>完整原行-简短主题</code>（半角 <code>-</code>）；描述以完整原行开头</td></tr>
+        </tbody>
+      </table>
+      <div class="callout warn">
+        类型一致性：漫画站禁影视词；「视频」结尾品牌词禁电影/影院类写法；禁「下载 / APP / 会员 / 正版 / 官方 / 演示 / 占位 / 测试」。
+        写作顺序：先看图分组 → 起频道名 → 写条目。详见 <code>docs/02_内容与图片规则.md</code> 与 <code>references/writer-brief.md</code>。
+      </div>
+
+      <h3>5.4 单站手工流程（排障 / 返工）</h3>
+      <ol class="steps">
+        <li>规划：读台账 → 取词 → 抽模板 → 先看图再定主题和频道</li>
+        <li>写 <code>content.json</code>（结构见 <code>references/content-schema.md</code>）</li>
+        <li><code>python scripts/build_site.py --content ... --type video|comic|drama --template-index N --out ...</code></li>
+        <li>首屏修复：<code>fix_h1.py</code></li>
+        <li>门禁：<code>check_site.py --site ... --line "&lt;完整原行&gt;" --type ...</code></li>
+        <li>截图验收 → 汇报；部署等授权</li>
+      </ol>
+    </section>
+
+    <!-- 6 -->
+    <section id="s6">
+      <h2><span class="num">6</span>部署与线上验收</h2>
+      <div class="callout bad">仅当操作员明确说「部署」且本地自检 0 问题后执行。</div>
+      <div class="code">
+        <span class="lang">powershell</span>
+<pre># 整批部署
+&amp; $PY skill\premium-site-builder\scripts\pipeline\deploy_batch_par.py --batch demo3
+
+# 仅重试失败站（不动已成功的）
+&amp; $PY skill\premium-site-builder\scripts\pipeline\deploy_batch_par.py --batch demo3 --only key1,key2</pre>
+      </div>
+      <ul class="clean">
+        <li>环境：Linux + 宝塔 + nginx；站根 <code>/www/wwwroot/&lt;根域&gt;/</code>；属主 <code>www:www</code></li>
+        <li>根域 301 → <code>https://www.根域/</code>；证书覆盖根域 + www；失败如实记录，不装假证书</li>
+        <li>必带：百度统计、sitemap.xml / .html、robots.txt（屏蔽 AI 爬虫）、IndexNow key 文件</li>
+        <li><strong>重新部署会清掉站根 IndexNow key</strong>，部署后要核对 key 仍可访问</li>
+        <li>不上传 template.json、词库、台账、凭据、开发脚本</li>
+      </ul>
+      <h3>部署后逐站核对</h3>
+      <ul class="clean">
+        <li>首页 / 频道 / 详情 200，标题正确</li>
+        <li>百度统计 ID 正确且唯一</li>
+        <li>sitemap 可访问且只含本站 URL</li>
+        <li>根域 301、证书有效；不存在页面 404</li>
+        <li>权限：<code>find /www/wwwroot/&lt;根域&gt; -type f ! -perm -o+r</code>（有输出会 403）</li>
+      </ul>
+      <p>全量体检可在服务器跑 <code>scripts/audit/audit900.py</code> / <code>smcheck.py</code>，见 <code>docs/07_体检与验收.md</code>。</p>
+    </section>
+
+    <!-- 7 -->
+    <section id="s7">
+      <h2><span class="num">7</span>推送与必应</h2>
+      <div class="callout warn">都要等操作员明确说「推送」。一般条件：百度蜘蛛已来访、必应站长已绑定。拿不准先问。</div>
+      <h3>IndexNow</h3>
+      <div class="code">
+        <span class="lang">powershell</span>
+<pre>&amp; $PY skill\premium-site-builder\scripts\pipeline\indexnow.py --batch demo3</pre>
+      </div>
+      <ul class="clean">
+        <li>推送前确认 <code>https://www.&lt;域名&gt;/&lt;key&gt;.txt</code> 线上可访问（否则 KEY_NOT_LIVE）</li>
+        <li>结果分开记：200 / 202 / 403 / 429 / 失败 / 未尝试</li>
+        <li><strong>202 ≠ 抓取 ≠ 收录</strong></li>
+      </ul>
+      <h3>必应站长</h3>
+      <ul class="clean">
+        <li>脚本：<code>scripts/push/bing_submit.py</code>（服务器上跑，可断点续跑）</li>
+        <li>单进程；同一账号两次调用间隔 ≥120 秒</li>
+        <li>ThrottleUser 停 30 分钟；ThrottleIP 停 5 分钟</li>
+      </ul>
+    </section>
+
+    <!-- 8 -->
+    <section id="s8">
+      <h2><span class="num">8</span>操作员提示命令</h2>
+      <p>复制给 AI 时，把【】换成实际内容。完整列表见 <code>docs/09_提示命令.md</code>。</p>
+
+      <h3>开新批</h3>
+      <div class="code"><span class="lang">prompt</span>
+<pre>用 premium-site-builder 建站，第【38】批，【50】个站。
+域名和品牌词：【粘贴，每行：域名&lt;Tab&gt;品牌词】
+百度统计ID：【32位ID】
+先做 3 个样例给我看，我同意后再批量。只构建和自检，不部署。</pre></div>
+
+      <h3>样例通过，批量</h3>
+      <div class="code"><span class="lang">prompt</span>
+<pre>样例通过，按这个批量做完。标题和内容要一致，频道名要具体。做完自检 0 问题后汇报，等我说部署。</pre></div>
+
+      <h3>部署 / 重试</h3>
+      <div class="code"><span class="lang">prompt</span>
+<pre>部署第【38】批。部署后逐站核对：访问、标题、百度统计、sitemap、根域301。不要推送。
+第【38】批证书失败的站单独重试部署，不动已经成功的。</pre></div>
+
+      <h3>推送</h3>
+      <div class="code"><span class="lang">prompt</span>
+<pre>第【38】批做必应站长验证和提交 Sitemap。单进程，同账号间隔至少120秒。
+推送【范围】的站到 IndexNow，按 接受/失败/未尝试 分开报告。</pre></div>
+
+      <h3>问进度</h3>
+      <div class="code"><span class="lang">prompt</span>
+<pre>现在到哪了？按 已完成 / 进行中 / 没做 / 待我决定 汇报。</pre></div>
+    </section>
+
+    <!-- 9 -->
+    <section id="s9">
+      <h2><span class="num">9</span>踩坑与排障</h2>
+      <table>
+        <thead><tr><th>现象</th><th>常见原因</th><th>做法</th></tr></thead>
+        <tbody>
+          <tr><td>首屏标题巨大压视频</td><td>长标题 + 未跑 fix_h1</td><td>构建必须带 <code>fix_h1.py</code>；上线前截图</td></tr>
+          <tr><td>内容串站</td><td>写作代理共用同名临时脚本</td><td>临时脚本文件名带站点 key</td></tr>
+          <tr><td>封面/短片错位</td><td>finalize 与 render 同时跑</td><td>等全部写完再渲染</td></tr>
+          <tr><td>线上 403</td><td>文件权限 600 / 属主 root</td><td><code>chown www:www</code> + <code>chmod 644</code></td></tr>
+          <tr><td>IndexNow KEY_NOT_LIVE</td><td>重部署清掉 key</td><td>核对站根 key 文件可访问</td></tr>
+          <tr><td>Chrome SessionNotCreated</td><td>共用 user-data-dir</td><td>每个 driver 独立目录；并行 ≤2</td></tr>
+          <tr><td>必应 Throttle*</td><td>并行或间隔过短</td><td>单进程、同账号 ≥120s</td></tr>
+          <tr><td>nginx 全站宕</td><td>未测配置直接 reload</td><td>先 <code>nginx -t</code> 再 HUP</td></tr>
+        </tbody>
+      </table>
+      <dl class="faq">
+        <dt>汇报怎么写？</dt>
+        <dd>批次、站数、类型分布、模板编号范围、自检结果、部署成功/失败名单、下一步等什么。区分「已完成 / 进行中 / 没做 / 失败」。</dd>
+        <dt>解析不在服务器 IP 段？</dt>
+        <dd>先跳过并报告，不建站。修 DNS 后再纳入批次。</dd>
+        <dt>本地 build 和线上不一致时怎么打补丁？</dt>
+        <dd>先 sync_live 同步，再打补丁；改前备份。见 <code>docs/04_内容更新流程.md</code>。</dd>
+      </dl>
+      <p>更多见 <code>docs/10_踩坑记录.md</code>。</p>
+    </section>
+
+    <footer>
+      文档对应仓库 <code>skill/premium-site-builder</code> · 浏览器直接打开 · 有更新以 START_HERE.md / docs/ 为准
+    </footer>
+  </main>
+</div>
+
+<script>
+(function () {
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(t);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = t; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy') ? resolve() : reject(); }
+      catch (e) { reject(e); }
+      finally { document.body.removeChild(ta); }
+    });
+  }
+
+  document.querySelectorAll('.code').forEach(function (block) {
+    var pre = block.querySelector('pre');
+    if (!pre) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copy-btn';
+    btn.textContent = '复制';
+    btn.addEventListener('click', function () {
+      copyText(pre.innerText).then(function () {
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+      }, function () {
+        btn.textContent = '复制失败';
+      }).then(function () {
+        setTimeout(function () {
+          btn.textContent = '复制';
+          btn.classList.remove('done');
+        }, 1600);
+      });
+    });
+    block.appendChild(btn);
+  });
+
+  var toc = document.getElementById('toc');
+  document.getElementById('tocToggle').addEventListener('click', function () {
+    toc.classList.toggle('open');
+  });
+  toc.addEventListener('click', function (e) {
+    if (e.target.tagName === 'A') toc.classList.remove('open');
+  });
+
+  var links = Array.prototype.slice.call(toc.querySelectorAll('a'));
+  var byId = {};
+  links.forEach(function (a) {
+    var id = a.getAttribute('href').slice(1);
+    byId[id] = a;
+  });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting && byId[en.target.id]) {
+          links.forEach(function (a) { a.classList.remove('active'); });
+          byId[en.target.id].classList.add('active');
+        }
+      });
+    }, { rootMargin: '0px 0px -70% 0px' });
+    document.querySelectorAll('section[id], h3[id]').forEach(function (el) {
+      io.observe(el);
+    });
+  }
+})();
+</script>
+</body>
+</html>
