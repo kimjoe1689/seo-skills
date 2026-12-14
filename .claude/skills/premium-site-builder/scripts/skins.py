@@ -127,6 +127,8 @@ def names(domain, skin_id):
 
 
 # ------------------------------------------------------------------ markup pieces
+EAGER = {'split': 2, 'gallery': 2}  # card images rendered above the fold next to the hero video
+
 def E(s):
     return _esc(str(s), quote=True)
 
@@ -141,14 +143,14 @@ def _video(c, hero, extra=''):
 def _card(c, it, extra=None, play=False):
     cls = c['card'] + ''.join(' ' + c[x] for x in (extra or []))
     pl = '<span class="%s" aria-hidden="true">▶</span>' % c['play'] if play else ''
-    return ('<article class="%s"><a href="%s"><img src="/%s" alt="%s" loading="lazy" width="%d" height="%d">%s'
+    return ('<article class="%s"><a href="%s"><img src="/%s" alt="%s" loading="lazy" decoding="async" width="%d" height="%d">%s'
             '<span class="%s">%s</span></a></article>'
             % (cls, it['href'], it['cover'], E(it['title']), it.get('width') or 720, it.get('height') or 960,
                pl, c['cap'], E(it['title'])))
 
 
 def _item(c, it):
-    return ('<article class="%s"><a href="%s"><img src="/%s" alt="%s" loading="lazy" width="%d" height="%d">'
+    return ('<article class="%s"><a href="%s"><img src="/%s" alt="%s" loading="lazy" decoding="async" width="%d" height="%d">'
             '<span class="%s">%s</span></a></article>'
             % (c['item'], it['href'], it['cover'], E(it['title']), it.get('width') or 720, it.get('height') or 960,
                c['cap'], E(it['title'])))
@@ -220,6 +222,9 @@ def render(skin_id, c, d):
         body = body.replace('<div class="%s">' % c['cards'], '<h2 class="%s">精选画廊</h2><div class="%s">' % (c['kick'], c['cards']), 1)
     else:
         raise ValueError(l)
+    # Images that sit in the first screen beside the video load eagerly (LCP); the rest stay lazy.
+    for _ in range(EAGER.get(l, 0)):
+        body = body.replace(' loading="lazy" decoding="async"', ' decoding="async"', 1)
     return open_ + body + '</section>'
 
 
