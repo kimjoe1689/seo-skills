@@ -35,6 +35,14 @@ APP_JS = ('(function(){var d=document;var v=d.querySelectorAll("video");for(var 
           'var a=d.querySelectorAll("a[href]");for(var k=0;k<a.length;k++){if(a[k].getAttribute("href")===location.pathname){a[k].setAttribute("aria-current","page");}}})();\n')
 
 
+
+def _rmtree(path):
+    """rmtree that also removes read-only files/folders (Windows refuses RemoveDirectory on read-only dirs)."""
+    def _rw(fn, p, _exc):
+        os.chmod(p, 0o777)
+        fn(p)
+    shutil.rmtree(path, onexc=_rw)
+
 def all_skins():
     return ['%s-%s-r%d' % (s, p, r) for s in SKELETONS for p in PALETTES for r in (0, 1, 2)]
 
@@ -221,7 +229,7 @@ def render(opt):
     out = norm_path(opt.out)
     tmp = out.with_name(out.name + '.tmp')
     if tmp.exists():
-        shutil.rmtree(tmp)
+        _rmtree(tmp)
     tmp.mkdir(parents=True)
     docs = {}
     for p in P:
@@ -231,7 +239,7 @@ def render(opt):
     have = set(_re.findall(r'\.([a-z]_[a-z0-9]{6})\b', css))
     missing = sorted(K.used_classes() - have)
     if missing:
-        shutil.rmtree(tmp)
+        _rmtree(tmp)
         raise SystemExit('骨架 %s 有 %d 个类没有样式（%s），未出站' % (skel, len(missing), missing[:5]))
     # last line of defence: scan the rendered pages (text, attributes, JSON-LD) for leaked prompt/instruction text
     from sitekit import copy as C
@@ -241,7 +249,7 @@ def render(opt):
         txt = _re.sub(r'<[^>]+?(?:alt|content|title|aria-label)="([^"]*)"[^>]*>', r' \1 ', txt)
         leaks += ['%s「%s」…%s…' % (u, w, ctx) for w, ctx in C.scan(_re.sub(r'<[^>]+>', ' ', txt))]
     if leaks:
-        shutil.rmtree(tmp)
+        _rmtree(tmp)
         raise SystemExit('成品页面命中穿帮词/不实宣称 %d 处，未出站：\n  %s' % (len(leaks), '\n  '.join(leaks[:10])))
     cn = 'style.%s.css' % hashlib.md5(css.encode()).hexdigest()[:8]
     jn = 'app.%s.js' % hashlib.md5(APP_JS.encode()).hexdigest()[:8]
@@ -263,10 +271,10 @@ def render(opt):
     if out.exists():
         old = out.with_name(out.name + '.old')
         if old.exists():
-            shutil.rmtree(old)
+            _rmtree(old)
         os.replace(out, old)
         os.replace(tmp, out)
-        shutil.rmtree(old)
+        _rmtree(old)
     else:
         os.replace(tmp, out)
     s.save_ledger()

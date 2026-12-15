@@ -92,7 +92,8 @@ def ssh_cmd(cfg):
     The key path goes through norm_path so Windows paths and ~ both work.
     """
     sv = cfg.get('server') or {}
-    base = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'StrictHostKeyChecking=accept-new']
+    base = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'StrictHostKeyChecking=accept-new',
+            '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=6']  # a silently dropped link fails in ~3 min instead of hanging
     if sv.get('ssh_host'):
         return base + [sv['ssh_host']]
     ip = sv.get('ip') or ''

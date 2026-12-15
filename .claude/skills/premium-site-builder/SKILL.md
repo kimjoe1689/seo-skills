@@ -15,7 +15,7 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 | 脚本 | 作用 |
 |---|---|
 | `render_site.py` + `sitekit/` | **新建站渲染器（推荐）**：6 套整站独立骨架（每套独立 DOM + 独立 CSS 文件），文案黑名单、FAQ 题库、发布台账日期、题材标签与长尾词、VideoObject 时长，一次生成整站 |
-| `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单、邮箱、/faq/ FAQPage、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置 |
+| `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单、邮箱、/faq/ FAQPage、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置、同站图片/视频不重复（sha256） |
 | `layout_check.py` + `layout_check.mjs` | 无头浏览器版面验收（本机 Chrome + Node，零依赖）：PC 1440×900 / 手机 390×844，播放器 ≥640、16:9、控制条无遮挡、零重叠、零 JS 报错 |
 | `ip_pool.py` | 探测服务器已用 IP，多 C 段轮询打散分配独立 IP，输出 DNS 记录 |
 | `media_manifest.py` | 首屏视频/封面强制校验 + 跨站不重复分配（`media_manifest.json`） |
@@ -76,6 +76,7 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 - 首屏视频：`.mp4`、H.264（avc1/avc3）、8~12 秒、短边 ≥ 720、moov 在前（faststart），必须配高清 poster（≥ 720）。页面上的 `<video>` 固定带 `poster controls playsinline preload="metadata"`。
 - 封面：WebP 或 JPG，短边 ≥ 600，≤ 900KB；压缩后每像素 < 0.04 字节（或装了 Pillow 时灰度方差过低）判为纯色/色块。
 - 去重：按 sha256 判重（改名复制也算重复）；每站的首屏视频、poster、主推封面在全部站之间互不重复；素材不够直接报错，不复用。
+- **同站不重复（硬性，`seo_gate` 第 10 项拦截）**：站内每部作品一张自己的封面，漫画每一话一张自己的画面，视频站每部作品、短剧每一集一个自己的视频；不允许用取模、轮换把 5~6 张图铺满 16 部作品，也不允许所有作品页共用首屏预告片（首页预告片除外）。素材数量按 作品数 + 章节数 + 分集数 准备，不够就补生成，不许复用。
 - 所有媒体复制进各站 `build/assets/media/`，同域引用；验收时发现外站 URL 记为盗链。
 
 ## 3. 多 C 段 IP 池

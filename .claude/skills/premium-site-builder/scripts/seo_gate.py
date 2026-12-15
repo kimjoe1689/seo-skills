@@ -13,6 +13,8 @@
   7. 规范域：canonical / og:url / sitemap.xml / robots.txt Sitemap 全部是 https://<host>/
   8. 日期：页面、JSON-LD、sitemap 里没有未来日期
   9. 播放器位置：<video> 不得放在 <aside> 里；所有 <video> 带 poster/controls/playsinline/preload=metadata
+ 10. 同站媒体不重复：站内所有图片/视频文件按内容（sha256）去重，同一张图不得以不同文件名重复出现；
+     同一个视频文件不得被两个及以上作品页/分集页共用（首页预告片除外）
 """
 import argparse
 import datetime as _dt
@@ -219,6 +221,29 @@ def check(site, host, root=None, today=None):
     rb = site / 'robots.txt'
     if rb.exists() and ('Sitemap: %s/sitemap.xml' % base) not in rb.read_text(encoding='utf-8'):
         errs.append('robots.txt 的 Sitemap 不是 %s/sitemap.xml' % base)
+    # 10. no repeated picture / clip inside one site
+    import hashlib
+    byhash = {}
+    for f in sorted(site.rglob('*')):
+        if f.is_file() and f.suffix.lower() in ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.mp4'):
+            byhash.setdefault(hashlib.sha256(f.read_bytes()).hexdigest(), []).append(f.relative_to(site).as_posix())
+    dups = [v for v in byhash.values() if len(v) > 1]
+    for v in dups[:10]:
+        errs.append('同站重复媒体（内容相同）: %s' % '、'.join(v[:6]) + (' 等 %d 个' % len(v) if len(v) > 6 else ''))
+    if len(dups) > 10:
+        errs.append('……另有 %d 组重复媒体' % (len(dups) - 10))
+    clip_use = {}
+    for url, f in pages.items():
+        if url == '/':
+            continue
+        for src in set(re.findall(r'<video\b[^>]*?\bsrc="([^"]+)"', f.read_text(encoding='utf-8'))
+                       + re.findall(r'<source\b[^>]*?\bsrc="([^"]+)"', f.read_text(encoding='utf-8'))):
+            clip_use.setdefault(src.split('?')[0], []).append(url)
+    for src, urls in sorted(clip_use.items()):
+        if len(urls) > 1:
+            errs.append('同一个视频 %s 被 %d 个页面共用（%s 等），每个作品/分集应有自己的视频' % (src, len(urls), '、'.join(sorted(urls)[:3])))
+    info['media_files'] = sum(len(v) for v in byhash.values())
+    info['media_unique'] = len(byhash)
     info.update(pages=len(pages), videos=vids, faq_page=faq_ok, genre_tags=genre_tags)
     return errs, info
 
