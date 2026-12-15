@@ -14,7 +14,7 @@ class Folio(Skeleton):
         rs, email, year = self.footer_facts()
         head = ('<header class="%s"><a class="%s" href="/">%s</a><nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>'
                 % (c('head'), c('word'), E(s.name), c('inline'), nav))
-        foot = ('<footer class="%s"><section><h2>相关搜索</h2><p>%s</p></section><section><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a></p>'
+        foot = ('<footer class="%s"><section><h2>相关搜索</h2><p>%s</p></section><section><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a> · <a href="/about/">关于本站</a></p>'
                 '<p><a href="mailto:%s">%s</a></p><p>© %s %s</p></section></footer>'
                 % (c('foot'), '　'.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '<div class="%s">%s<main class="%s">%s</main><aside class="%s">%s</aside>%s</div>' % (c('col'), head, c('main'), main, c('idx'), aside, foot)
@@ -43,8 +43,8 @@ class Folio(Skeleton):
         new = '<section class="%s"><h2>新作</h2>%s</section>' % (c('part'), self.gallery(s.by_date[:6]))
         chs = ''.join('<section class="%s"><h2>%s</h2>%s<p class="%s"><a href="%s">查看%s全部作品</a></p></section>'
                       % (c('part'), E(ch['name']), self.gallery(ch['items'][:4]), c('more'), s.u_ch(ch['slug']), E(ch['name'])) for ch in s.chans)
-        guide = '<section class="%s"><h2>%s</h2>%s<p class="%s"><a href="/faq/">更多问答</a></p></section>' % (
-            c('part'), E(s.guide_title), ''.join('<h3>%s</h3><p>%s</p>' % (E(q), E(a)) for q, a in s.guide_qa), c('more'))
+        guide = '<section class="%s"><h2>%s</h2>%s<p class="%s"><a href="/faq/">常见问题页</a></p></section>' % (
+            c('part'), E(s.guide_title), ''.join('<h3>%s</h3><p>%s</p>' % (E(q), E(a)) for q, a in s.faq), c('more'))
         return top + new + chs + guide, self.index_aside()
 
     def listing(self, p):

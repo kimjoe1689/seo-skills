@@ -367,4 +367,10 @@ class SiteModel:
         it = next((x for x in self.by_date if x.get('media')), None)
         if it:
             return dict(video=it['media'], poster=it['img'], w=it.get('vw') or 1280, h=it.get('vh') or 720, dur=it.get('dur'), label=it['title'])
+        # drama: the works carry media only on their episodes -> the first episode of the newest work is the home player
+        it = next((x for x in self.by_date if x['subs'] and x['subs'][0].get('media')), None)
+        if it:
+            e = it['subs'][0]
+            return dict(video=e['media'], poster=it['img'], w=e.get('vw') or 1280, h=e.get('vh') or 720, dur=e.get('dur'),
+                        label='%s %s' % (it['title'], e['label']), href=e['url'])
         return None

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """journal: 浅色杂志非对称分栏 — centered masthead, ruled nav, 7/5 lead + list, editorial story rows;
-detail = article column (player full column width) + 300px 'further reading' column."""
+detail = article column (player full column width) + 300px related column (「相关影片」; 「延伸阅读」 only on comic sites)."""
 from .base import Skeleton, E
 
 
@@ -15,7 +15,7 @@ class Journal(Skeleton):
         head = ('<header class="%s"><p class="%s">%s · %s</p><a class="%s" href="/">%s</a><nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>'
                 % (c('mast'), c('dateline'), self.date(s.today), E(s.ct.get('theme') or ''), c('title'), E(s.name), c('rule'), nav))
         foot = ('<footer class="%s"><div class="%s"><section><h2>相关搜索</h2><p>%s</p></section><section><h2>编辑部</h2>'
-                '<p>来信：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></div></footer>'
+                '<p>来信：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a> · <a href="/about/">关于本站</a></p><p>© %s %s</p></section></div></footer>'
                 % (c('foot'), c('page'), ' / '.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '%s<div class="%s %s"><main class="%s">%s</main><aside class="%s">%s</aside></div>%s' % (
             head, c('page'), c('split'), c('main'), main, c('aside'), aside, foot)
@@ -26,8 +26,9 @@ class Journal(Skeleton):
                 % (c('big' if big else 'story'), c('thumb'), it['href'], self.img('timg', it['img'], it['title'], it['iw'], it['ih'], lazy),
                    c('kick'), E(it['genres'][0]), it['href'], E(it['title']), E(it['summary']), self.date(it['published'])))
 
-    def further(self, items, title='延伸阅读'):
+    def further(self, items, title=None):
         c = self.c
+        title = title or ('延伸阅读' if self.s.type == 'comic' else '相关影片')
         return '<section class="%s"><h2>%s</h2><ol>%s</ol></section>' % (c('further'), title, ''.join(
             '<li><a href="%s">%s</a><span>%s</span></li>' % (it['href'], E(it['title']), E(it['channel'])) for it in items))
 
@@ -46,8 +47,8 @@ class Journal(Skeleton):
         latest = '<section class="%s"><h2>最新文章</h2>%s</section>' % (c('sect'), ''.join(self.story(it, i > 1, i == 0) for i, it in enumerate(s.by_date[:5])))
         chs = ''.join('<section class="%s"><h2><a href="%s">%s</a></h2><div class="%s">%s</div></section>'
                       % (c('sect'), s.u_ch(ch['slug']), E(ch['name']), c('cols'), ''.join(self.story(it) for it in ch['items'][:4])) for ch in s.chans)
-        guide = '<section class="%s"><h2>%s</h2>%s<p><a href="/faq/">查看全部问答 →</a></p></section>' % (
-            c('sect'), E(s.guide_title), ''.join('<h3>%s</h3><p>%s</p>' % (E(q), E(a)) for q, a in s.guide_qa))
+        guide = '<section class="%s"><h2>%s</h2>%s<p><a href="/faq/">常见问题页 →</a></p></section>' % (
+            c('sect'), E(s.guide_title), ''.join('<h3>%s</h3><p>%s</p>' % (E(q), E(a)) for q, a in s.faq))
         return lead + latest + chs + guide, self.topics() + self.further(s.by_date[5:11], '编辑推荐')
 
     def listing(self, p):

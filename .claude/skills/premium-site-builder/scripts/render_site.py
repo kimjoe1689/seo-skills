@@ -159,6 +159,36 @@ def related_for(items, i):
     return out[:8]
 
 
+def faq_ld(s):
+    """FAQPage for the home page and /faq/: both render the complete s.faq list, so markup and visible text match."""
+    return {'@context': 'https://schema.org', '@type': 'FAQPage',
+            'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in s.faq]}
+
+
+def about_sections(s):
+    """/about/: (heading, text) pairs from the site's own facts; wording varies per site, claims stay truthful."""
+    r = C.rng(s.host, 'about')
+    sub = s.fields[1] if len(s.fields) > 1 else (s.ct.get('theme') or s.name)
+    kind = {'comic': '原创漫画', 'drama': '原创微短剧'}.get(s.type) or {'vlog': '原创短片', 'short': '原创微短剧', 'anime': '原创动画短片'}.get(
+        s.positioning, '原创剧情短片')
+    chans, gen = '、'.join(c['name'] for c in s.chans), '、'.join(s.genres)
+    unit = '话' if s.type == 'comic' else '集'
+    form = ('每部作品分 %d %s，配插画与本站撰写的章节导读' % (s.info['eps'], unit) if s.type == 'comic'
+            else '每部作品分 %d %s，每集约 %d 秒' % (s.info['eps'], unit, s.dur) if s.type == 'drama'
+            else '每部作品是一段约 %d 秒的短片，配本站撰写的剧情简介与看点' % s.dur)
+    pos = r.choice(['%s主打「%s」，目前按%s几个频道整理了 %d 部%s，题材涵盖%s。',
+                    '「%s」是%s的定位。站内现有 %d 部%s，分在%s几个频道，题材以%s为主。'])
+    pos = (pos % (s.name, sub, chans, len(s.items), kind, gen) if pos.startswith('%s主打')
+           else pos % (sub, s.name, len(s.items), kind, chans, gen))
+    return [('站点定位', pos),
+            ('内容说明', '%s。站内作品均为%s，%s，也不提供下载；介绍文字由本站编辑撰写。' % (
+                form, kind, '并非已出版的商业漫画' if s.type == 'comic' else '并非影院上映的影片')),
+            ('更新方式', r.choice(['新作品按真实上线日期发布，「最近更新」页按时间从新到旧排列，sitemap 的更新时间与之一致。',
+                                   '作品上线当天记为发布日期，内容修改后才更新修改日期；想看新内容可以直接打开「最近更新」。'])),
+            ('找内容的方法', '可以从首页的频道和题材专题进入，也可以用站内搜索按作品名、题材或频道查找；常见问题页汇总了%s与使用上的说明。' % ('阅读' if s.type == 'comic' else '观看')),
+            ('联系我们', '内容反馈、权利问题或合作，请发邮件至 %s，我们核实后会尽快处理。' % s.email)]
+
+
 def pages(s):
     L, P = s.line, []
     hero = s.hero()
@@ -169,7 +199,8 @@ def pages(s):
                   ld=[{'@context': 'https://schema.org', '@type': 'WebSite', 'name': s.name, 'alternateName': L, 'url': s.abs('/'),
                        'inLanguage': 'zh-CN', 'description': s.ct['desc']}]
                   + ([s.ld_video(hero['label'], cut(s.ct['desc'], 160), hero['poster'], hero['video'], hero['dur'], s.by_date[0]['published'])]
-                     if hero and hero.get('dur') else []),
+                     if hero and hero.get('dur') else [])
+                  + [faq_ld(s)],
                   date=s.by_date[0]['modified']))
     for ch in s.chans:
         u = s.u_ch(ch['slug'])
@@ -213,9 +244,14 @@ def pages(s):
                           video=dict(src=sb['media'], poster=it['img']) if sb.get('media') else None, ld=ld, date=it['modified']))
     P.append(dict(kind='faq', url='/faq/', title='%s｜常见问题' % L, h1='%s｜常见问题' % L,
                   desc='%s｜%s常见问题：%s' % (L, s.name, cut('；'.join(q for q, _ in s.faq), 90)), faq=s.faq, image=s.by_date[0]['img'],
-                  ld=[{'@context': 'https://schema.org', '@type': 'FAQPage',
-                       'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in s.faq]},
-                      s.ld_crumbs([(s.name, '/'), ('常见问题', '/faq/')])], date=s.by_date[0]['modified']))
+                  ld=[faq_ld(s), s.ld_crumbs([(s.name, '/'), ('常见问题', '/faq/')])], date=s.by_date[0]['modified']))
+    P.append(dict(kind='about', url='/about/', title='%s｜关于本站' % L, h1='%s｜关于本站' % L,
+                  desc='%s｜关于%s：站点定位、内容说明、更新方式与联系邮箱 %s。' % (L, s.name, s.email), faq=about_sections(s),
+                  image=s.by_date[0]['img'], ld=[s.ld_crumbs([(s.name, '/'), ('关于本站', '/about/')]),
+                                                 {'@context': 'https://schema.org', '@type': 'AboutPage', 'name': '关于%s' % s.name,
+                                                  'url': s.abs('/about/'), 'inLanguage': 'zh-CN',
+                                                  'publisher': {'@type': 'Organization', 'name': s.name, 'email': s.email}}],
+                  date=s.by_date[0]['modified']))
     latest = s.by_date[:24]  # newest works by their real publish date (ledger); no invented rankings
     P.append(dict(kind='tag', url='/latest/', title='%s｜最近更新' % L, h1='%s｜最近更新' % L,
                   desc='%s｜%s最近更新：按真实上线日期排列的最新 %d 部作品。' % (L, s.name, len(latest)),
@@ -243,6 +279,50 @@ def logo_svg(name, pal):
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%s"/>'
             '<text x="32" y="43" font-size="34" text-anchor="middle" fill="%s" font-family="sans-serif">%s</text></svg>\n'
             % (pal['ac'], pal['bf'], ch))
+
+
+def _rgb(x, fb):
+    x = (x or '').strip()
+    if x.startswith('#') and len(x) in (4, 7):
+        x = x[1:] if len(x) == 7 else ''.join(ch * 2 for ch in x[1:])
+        return tuple(int(x[i:i + 2], 16) for i in (0, 2, 4))
+    return fb
+
+
+def favicon_ico(domain, pal, radius):
+    """Small .ico (16 and 32 px, 32-bit BMP entries): a 5x5 mirrored pattern hashed from the domain, in the
+    site's accent / button colours with the skin's corner radius, so every site gets its own icon."""
+    import struct
+    h = hashlib.sha1(domain.encode('utf-8')).digest()
+    bg = _rgb(pal.get('ac'), (h[0], h[1], h[2]))
+    fg = _rgb(pal.get('bf'), (255, 255, 255))
+    if sum(abs(a - b) for a, b in zip(bg, fg)) < 200:
+        fg = (255, 255, 255) if sum(bg) < 380 else (17, 17, 17)
+    bits = int.from_bytes(h[3:7], 'big')
+    cells = [[(bits >> (r * 3 + min(c, 4 - c))) & 1 for c in range(5)] for r in range(5)]
+    if not any(any(r) for r in cells):
+        cells[2] = [1, 0, 1, 0, 1]
+
+    def bmp(n):
+        rad = {0: 0, 1: n // 6, 2: n // 3}[radius]
+        px = []
+        for y in range(n - 1, -1, -1):  # bottom-up rows
+            for x in range(n):
+                cx, cy = min(x, n - 1 - x), min(y, n - 1 - y)
+                inside = not (rad and cx < rad and cy < rad and (rad - cx - .5) ** 2 + (rad - cy - .5) ** 2 > rad * rad)
+                pad = n // 8
+                gx, gy = (x - pad) * 5 // (n - 2 * pad), (y - pad) * 5 // (n - 2 * pad)
+                on = 0 <= gx < 5 and 0 <= gy < 5 and pad <= x < n - pad and pad <= y < n - pad and cells[gy][gx]
+                c = fg if on else bg
+                px.append(struct.pack('BBBB', c[2], c[1], c[0], 255 if inside else 0))
+        mask = b''.join(b'\x00' * (((n + 31) // 32) * 4) for _ in range(n))
+        return struct.pack('<IiiHHIIiiII', 40, n, 2 * n, 1, 32, 0, n * n * 4 + len(mask), 0, 0, 0, 0) + b''.join(px) + mask
+    imgs = [(16, bmp(16)), (32, bmp(32))]
+    out, off = struct.pack('<HHH', 0, 1, len(imgs)), 6 + 16 * len(imgs)
+    for n, b in imgs:
+        out += struct.pack('<BBBBHHII', n, n, 0, 0, 1, 32, len(b), off)
+        off += len(b)
+    return out + b''.join(b for _, b in imgs)
 
 
 def fpath(url):
@@ -317,6 +397,7 @@ def render(opt):
     (tmp / jn).write_text(APP_JS, encoding='utf-8', newline='\n')
     s.copy_media(tmp)
     (tmp / 'img' / 'logo.svg').write_text(logo_svg(s.name, PALETTES[pal]), encoding='utf-8', newline='\n')
+    (tmp / 'favicon.ico').write_bytes(favicon_ico(s.host, PALETTES[pal], rad))
     urls = ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>' % (s.abs(p['url']), p.get('date') or s.today) for p in P if not p.get('noindex'))
     idx = [dict(t=it['title'], u=it['href'], i=it['img'], c=it['channel'], g=' '.join(it.get('genres') or []),
                 s=(it.get('summary') or '')[:60]) for it in s.by_date]

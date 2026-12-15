@@ -15,7 +15,7 @@ class Marquee(Skeleton):
         head = ('<header class="%s"><a class="%s" href="/"><img src="/img/logo.svg" alt="%s" width="30" height="30"><strong>%s</strong></a>'
                 '<nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>' % (c('top'), c('logo'), E(s.name), E(s.name), c('nav'), nav))
         foot = ('<footer class="%s"><div class="%s"><section><h2>相关搜索</h2><nav aria-label="相关搜索" class="%s">%s</nav></section>'
-                '<section><h2>关于本站</h2><p>%s</p><p>邮箱：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a></p>'
+                '<section><h2>关于本站</h2><p>%s</p><p>邮箱：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a> · <a href="/about/">关于本站</a></p>'
                 '<p>© %s %s</p></section></div></footer>'
                 % (c('foot'), c('box'), c('rs'), ''.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs), E(s.ct.get('theme') or s.name),
                    email, email, year, E(s.name)))
@@ -48,8 +48,8 @@ class Marquee(Skeleton):
         hot = '<section class="%s"><div class="%s"><h2>热播推荐</h2>%s</div></section>' % (c('sec'), c('box'), self.grid4(s.by_date[:8], 4))
         chs = ''.join('<section class="%s"><div class="%s"><div class="%s"><h2>%s</h2><a href="%s">进入频道</a></div>%s</div></section>'
                       % (c('sec'), c('box'), c('sh'), E(ch['name']), s.u_ch(ch['slug']), self.grid4(ch['items'][:4])) for ch in s.chans)
-        guide = ('<section class="%s"><div class="%s"><h2>%s</h2><div class="%s">%s</div><p><a href="/faq/">全部常见问题</a></p></div></section>'
-                 % (c('sec'), c('box'), E(s.guide_title), c('faq'), ''.join('<details><summary>%s</summary><p>%s</p></details>' % (E(q), E(a)) for q, a in s.guide_qa)))
+        guide = ('<section class="%s"><div class="%s"><h2>%s</h2><div class="%s">%s</div><p><a href="/faq/">常见问题页</a></p></div></section>'
+                 % (c('sec'), c('box'), E(s.guide_title), c('faq'), ''.join('<details open><summary>%s</summary><p>%s</p></details>' % (E(q), E(a)) for q, a in s.faq)))
         return banner + hot + chs + guide, self.side()
 
     def listing(self, p):

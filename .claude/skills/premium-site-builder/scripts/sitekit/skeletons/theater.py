@@ -12,7 +12,7 @@ class Theater(Skeleton):
         nav = ''.join('<li><a href="%s">%s</a></li>' % (u, E(n)) for n, u in self.nav_items())
         rs, email, year = self.footer_facts()
         foot = ('<footer class="%s"><div class="%s"><section class="%s"><h2>相关搜索</h2><p>%s</p></section>'
-                '<section class="%s"><h2>%s</h2><p>内容反馈：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a> · <a href="/sitemap.xml">XML 地图</a></p>'
+                '<section class="%s"><h2>%s</h2><p>内容反馈：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a> · <a href="/about/">关于本站</a> · <a href="/sitemap.xml">XML 地图</a></p>'
                 '<p class="%s">© %s %s</p></section></div></footer>'
                 % (c('foot'), c('wrap'), c('fcol'), ' '.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs),
                    c('fcol'), E(self.s.name), email, email, c('fine'), year, E(self.s.name)))
@@ -51,8 +51,8 @@ class Theater(Skeleton):
                   intro, c('acts'), s.u_ch(s.chans[0]['slug']), E(s.chans[0]['name'])))
         rows = self.row('最新上线', '/sitemap.html', s.by_date[:8], '内容索引')
         rows += ''.join(self.row(ch['name'], s.u_ch(ch['slug']), ch['items'][:8]) for ch in s.chans)
-        qa = ''.join('<article class="%s"><h3>%s</h3><p>%s</p></article>' % (c('qa'), E(q), E(a)) for q, a in s.guide_qa)
-        guide = ('<section class="%s"><div class="%s"><h2>%s</h2><div class="%s">%s</div><p><a href="/faq/">查看全部常见问题 ›</a></p></div></section>'
+        qa = ''.join('<article class="%s"><h3>%s</h3><p>%s</p></article>' % (c('qa'), E(q), E(a)) for q, a in s.faq)
+        guide = ('<section class="%s"><div class="%s"><h2>%s</h2><div class="%s">%s</div><p><a href="/faq/">常见问题页 ›</a></p></div></section>'
                  % (c('guide'), c('wrap'), E(s.guide_title), c('qas'), qa))
         aside = '<h2>频道</h2>%s<h2>题材</h2><ul class="%s">%s</ul>' % (self.chanlist(), c('chips'), ''.join(
             '<li><a href="%s">%s</a></li>' % (s.u_tag(g), E(g)) for g in s.genres))

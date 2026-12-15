@@ -19,6 +19,12 @@
      「播放提示 / 画质与播放说明 / 观看说明 / 观看指南」等观影文案
  13. 首页 H1：给了 --home-title 时，首页唯一的 H1 必须与它逐字相同（完整原行，含「-xx在线观看/在线阅读」）
  12. 站内搜索：/search/index.html（noindex，不进 sitemap）与 /search-index.json 存在，索引覆盖全部作品页
+ 14. 防转码：每个 HTML 的 <head> 都有 <meta http-equiv="Cache-Control" content="no-transform"> 与 no-siteapp
+ 15. 关于本站与图标：/about/ 存在且写明 contact@<主域名>，页脚链接到 /about/；/favicon.ico 存在、非空、是 ICO，<head> 引用它
+ 16. 首页问答：首页渲染完整 FAQ，带 FAQPage，且与 /faq/ 的问答逐条相同、在首页可见
+ 17. 品类用词：影视/视频/短剧/动漫站（非漫画站）任何页面不得出现「延伸阅读」
+ 18. 标题病句：每页 <title>、<h1>、meta keywords 不得出现「免费观看在线观看」「在线视频在线观看」「下载在线观看」这类叠词
+ 19. 首页播放器：非漫画站首页必须有 <video>（poster/controls/playsinline/preload=metadata）、mp4 文件存在且非空，并有 VideoObject
 """
 import argparse
 import datetime as _dt
@@ -196,8 +202,18 @@ def check(site, host, root=None, today=None):
             for k in kws:
                 if k in C.GENERIC_TAGS or len(k) > 24:
                     errs.append('首页关键词「%s」是泛词或过长' % k)
-            if any(o.get('@type') == 'FAQPage' for o in objs):
-                errs.append('首页不应重复放 FAQPage（只放在 /faq/）')
+            hf = [o for o in objs if o.get('@type') == 'FAQPage']
+            info['home_faq'] = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text')) for q in (hf[0].get('mainEntity') or [])] if hf else []
+            if not hf:
+                errs.append('首页缺少 FAQPage 结构化数据（首页应展示完整问答）')
+            for q, a in info['home_faq']:
+                if q not in p.visible or a not in p.visible:
+                    errs.append('首页 FAQPage 问答在页面上不可见: %s' % q)
+            info['home_video'] = [dict(a) for a, _ in p.videos]
+            info['home_videoobject'] = sum(1 for o in objs if o.get('@type') == 'VideoObject')
+        if kind == 'faq':
+            info['faq_list'] = [(q.get('name'), (q.get('acceptedAnswer') or {}).get('text'))
+                                for o in objs if o.get('@type') == 'FAQPage' for q in (o.get('mainEntity') or [])]
     if '/faq/' not in pages:
         errs.append('缺少独立 /faq/ 页')
     fields = set()
@@ -273,6 +289,55 @@ def check(site, host, root=None, today=None):
             errs.append('search-index.json 不是合法 JSON: %s' % e)
         if sm.exists() and '/search/' in sm.read_text(encoding='utf-8'):
             errs.append('sitemap.xml 不应收录 /search/')
+    # 14/15/17/18 per page
+    import html as _h
+    is_comic = any(u.startswith('/comic/') for u in pages)
+    root = (root or "").lower()
+    for url, f in sorted(pages.items()):
+        raw = f.read_text(encoding='utf-8')
+        head = raw.split('</head>', 1)[0]
+        for v in ('no-transform', 'no-siteapp'):
+            if not re.search(r'<meta http-equiv="Cache-Control" content="%s"' % v, head):
+                errs.append('%s <head> 缺少 Cache-Control %s' % (url, v))
+        if 'href="/favicon.ico"' not in head:
+            errs.append('%s <head> 没有引用 /favicon.ico' % url)
+        if 'href="/about/"' not in raw:
+            errs.append('%s 页脚/导航没有「关于本站」链接' % url)
+        if not is_comic and '延伸阅读' in raw:
+            errs.append('%s 非漫画站出现「延伸阅读」（应为 相关推荐/相关影片）' % url)
+        tdk = re.findall(r'<title>(.*?)</title>', raw, re.S) + re.findall(r'<h1[^>]*>(.*?)</h1>', raw, re.S) \
+            + re.findall(r'<meta name="keywords" content="([^"]*)"', raw)
+        bad = sorted({w for t in tdk for w in C.awkward(_h.unescape(re.sub(r'<[^>]+>', '', t)))})
+        if bad:
+            errs.append('%s 标题/H1/关键词出现叠词病句 %s' % (url, '、'.join(bad)))
+    ab = pages.get('/about/')
+    if not ab:
+        errs.append('缺少关于本站页 /about/')
+    elif root and ('contact@' + root) not in ab.read_text(encoding='utf-8'):
+        errs.append('/about/ 没有写明 contact@%s' % root)
+    fav = site / 'favicon.ico'
+    if not fav.is_file() or fav.stat().st_size < 100 or fav.read_bytes()[:4] != b'\x00\x00\x01\x00':
+        errs.append('/favicon.ico 缺失、为空或不是 ICO 文件')
+    # 16. home FAQ == /faq/
+    if info.get('faq_list') is not None and info.get('home_faq') is not None and info['home_faq'] != info['faq_list']:
+        errs.append('首页问答（%d 条）与 /faq/（%d 条）不一致' % (len(info['home_faq']), len(info['faq_list'])))
+    # 19. home player on video/drama sites
+    if not is_comic and '/' in pages:
+        hv = info.get('home_video') or []
+        if not hv:
+            errs.append('首页没有渲染 <video> 播放器')
+        for a in hv:
+            src = a.get('src') or ''
+            if not src:
+                m = re.search(r'<video\b.*?<source\b[^>]*?\bsrc="([^"]+)"', pages['/'].read_text(encoding='utf-8'), re.S)
+                src = m.group(1) if m else ''
+            mf = site / unquote(src.lstrip('/').split('?')[0]) if src.startswith('/') else None
+            if not src.endswith('.mp4') or not mf or not mf.is_file() or mf.stat().st_size == 0:
+                errs.append('首页播放器的视频文件不存在或不是 mp4: %s' % src)
+        if hv and not info.get('home_videoobject'):
+            errs.append('首页有播放器但没有 VideoObject')
+    for k in ('home_faq', 'faq_list', 'home_video'):
+        info.pop(k, None)
     info['media_files'] = sum(len(v) for v in byhash.values())
     info['media_unique'] = len(byhash)
     info.update(pages=len(pages), videos=vids, faq_page=faq_ok, genre_tags=genre_tags)

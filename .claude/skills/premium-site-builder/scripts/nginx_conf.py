@@ -87,34 +87,34 @@ SITE = '''    root %(root)s;
     location ~ /\\. { deny all; }
     location ~* \\.(?:mp4|webm|m4v)$ {
         expires 30d;
-        add_header Cache-Control "public, immutable";
+        add_header Cache-Control "public, immutable, no-transform";
         add_header Accept-Ranges bytes;
         access_log off;
         try_files $uri =404;
     }
     location ~* \\.(?:webp|avif|png|jpe?g|gif|svg|ico)$ {
         expires 30d;
-        add_header Cache-Control "public, immutable";
+        add_header Cache-Control "public, immutable, no-transform";
         access_log off;
         try_files $uri =404;
     }
     location ~* "^/(?:style|app)\\.[0-9a-f]{8}\\.(?:css|js)$" {
         expires 365d;
-        add_header Cache-Control "public, immutable";
+        add_header Cache-Control "public, immutable, no-transform";
         access_log off;
         try_files $uri =404;
     }
     location ~* \\.(?:css|js)$ {
         expires 7d;
-        add_header Cache-Control "public";
+        add_header Cache-Control "public, no-transform";
         access_log off;
         try_files $uri =404;
     }
     location = /robots.txt { expires 1h; access_log off; try_files $uri =404; }
     location = /sitemap.xml { expires 1h; try_files $uri =404; }
-    location = /search { add_header Cache-Control "no-cache"; try_files /search/index.html =404; }
+    location = /search { add_header Cache-Control "no-cache, no-transform"; try_files /search/index.html =404; }
     location / {
-        add_header Cache-Control "no-cache";
+        add_header Cache-Control "no-cache, no-transform";
         try_files $uri $uri/ =404;
     }
     access_log %(logs)s/%(dir)s.log combined buffer=32k flush=10s;

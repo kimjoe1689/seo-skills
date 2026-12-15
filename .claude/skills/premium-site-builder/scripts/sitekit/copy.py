@@ -25,10 +25,32 @@ LEAK_RE = re.compile('|'.join('(?:%s)' % p for p in LEAK_PATTERNS), re.I)
 FALSE_CLAIMS_RE = re.compile(r'(正版|官方授权|院线原片|蓝光原盘|独家首播|官方正版|实拍原片|全网首发)')
 
 
+# worn-out plot devices that were stamped across many sites by the old fill-in-the-name story banks: never again
+STALE_TROPES = ['匿名电话', '十年前的秘密', '准备了一整晚的告白', '外婆唱片店', '外婆的老唱片店']
+STALE_RE = re.compile('|'.join(re.escape(x) for x in STALE_TROPES))
+# clumsy stacked keywords in titles/H1/keywords: 「免费观看在线观看」「在线视频在线观看」「下载在线观看」「在线观看在线观看」
+AWKWARD_RE = re.compile(r'(免费观看|在线视频|视频下载|下载|在线观看|在线看|在线)(在线观看|在线看|免费观看)')
+
+
+def core_name(name):
+    """Brand without the action words some keyword names carry (「91爱视频免费观看」→「91爱视频」,
+    「蜜桃在线视频」→「蜜桃视频」, 「gay小蓝视频下载」→「gay小蓝视频」), for building phrases such as 「…在线看」."""
+    n = name.strip()
+    for suf in ('免费观看', '在线观看', '在线看', '下载'):
+        if n.endswith(suf) and len(n) > len(suf) + 1:
+            n = n[:-len(suf)]
+    return n.replace('在线视频', '视频')
+
+
+def awkward(text):
+    """List of clumsy keyword stacks (see AWKWARD_RE) found in text."""
+    return [m.group(0) for m in AWKWARD_RE.finditer(text or '')]
+
+
 def scan(text):
-    """Return list of (match, context) for leaked prompt/instruction text and unsupported claims."""
+    """Return list of (match, context) for leaked prompt/instruction text, unsupported claims and stale tropes."""
     out = []
-    for rx in (LEAK_RE, FALSE_CLAIMS_RE):
+    for rx in (LEAK_RE, FALSE_CLAIMS_RE, STALE_RE):
         for m in rx.finditer(text or ''):
             s = max(0, m.start() - 12)
             out.append((m.group(0), (text[s:m.end() + 12]).replace('\n', ' ')))
@@ -135,7 +157,8 @@ def keywords(fields, genres, positioning, domain, n=10):
     for g in genres:
         out.append(r.choice(pats).format(g=g))
     noun = POSITIONING[positioning][1]
-    out += ['%s%s在线看' % (fields[0], ''), '%s%s推荐' % (fields[0], noun if noun not in fields[0] else '')]
+    base = core_name(fields[0])
+    out += ['%s在线看' % base, '%s%s推荐' % (base, noun if noun not in base else '')]
     seen, res = set(), []
     for k in out:
         k = k.strip()

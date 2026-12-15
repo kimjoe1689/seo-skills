@@ -15,7 +15,8 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 | 脚本 | 作用 |
 |---|---|
 | `render_site.py` + `sitekit/` | **新建站渲染器（推荐）**：6 套整站独立骨架（每套独立 DOM + 独立 CSS 文件），文案黑名单、FAQ 题库、发布台账日期、题材标签与长尾词、VideoObject 时长，一次生成整站 |
-| `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单、邮箱、/faq/ FAQPage、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置、同站图片/视频不重复（sha256） |
+| `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单与旧梗、邮箱、首页与 /faq/ FAQPage 逐条一致、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置、同站图片/视频不重复（sha256）、no-transform、/about/ 与 favicon.ico、非漫画站无「延伸阅读」、标题叠词病句、非漫画站首页播放器 |
+| `rewrite_synopsis.py` + `sitekit/story.py` | 剧情简介生成与跨站查重：按题材 × 站点主题（动作/科幻/港片/日韩/欧美/动漫/AI 脑洞/漫画…）× 叙事视角组合，只改简介不增删作品；任意两篇 4 字片段 Jaccard ≤0.25（人名地点遮掉）才写入 |
 | `layout_check.py` + `layout_check.mjs` | 无头浏览器版面验收（本机 Chrome + Node，零依赖）：PC 1440×900 / 手机 390×844，播放器 ≥640、16:9、控制条无遮挡、零重叠、零 JS 报错 |
 | `ip_pool.py` | 探测服务器已用 IP，多 C 段轮询打散分配独立 IP，输出 DNS 记录 |
 | `media_manifest.py` | 首屏视频/封面强制校验 + 跨站不重复分配（`media_manifest.json`） |
@@ -109,8 +110,9 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 
 ## 7. 内容文案：穿帮词拦截、自然文案、FAQ、真实日期
 - **黑名单**（`sitekit/copy.py`）：生图提示词和自检话术（「是一张人物封面」「成年女性」「画面上没有字幕/台标/水印」「另外三张不是同一张脸」、prompt/8k/seed 等）、写作指令残留（「需要写清楚」「避免空泛口号」「测试导览」「待运营者替换」等）、AI 助手口吻；以及不实宣称（正版、官方授权、院线原片、全网首发…）。`render_site.py` 在读 content.json 时和生成后各扫一次，`seo_gate.py` 再扫一次成品（正文、标题、meta、alt、JSON-LD），命中即报错、不发布。
+- **剧情简介**：一律由 `sitekit/story.py` 生成（`prep45.py content` 结束时自动调 `rewrite_synopsis.py`；已上线站只改简介用 `rewrite_synopsis.py --content …`）。旧的“换人名换地点”剧情库已废弃，「匿名电话」「十年前的秘密」「准备了一整晚的告白」「外婆（的老）唱片店」列入 `copy.STALE_TROPES`，渲染和门禁命中即拒绝出站。依赖某个开端的转折/结局写进 `story_banks.LINKS`，只跟那个开端一起出现。
 - **作品页**：剧情简介 + 看点 + 画质与播放（漫画为阅读说明）三段，按站点定位（影院/剧集/短剧/动漫/vlog）和题材，从多组句式里按作品种子选取，同站作品之间不重复；时长、分辨率取自真实文件。
-- **FAQ**：第一条固定是如实的“内容形式”说明（虚构/原创短片，不是院线原片）；其余从 找内容/设备/画质/更新/续看/反馈 题库里每站抽 4–6 条，带站名、频道、题材、集数改写，合计 5–7 条。只放在独立 `/faq/` 页（FAQPage JSON-LD 与可见问答逐字一致），首页只放 3 条摘要链接过去。
+- **FAQ**：第一条固定是如实的“内容形式”说明（虚构/原创短片，不是院线原片）；其余从 找内容/设备/画质/更新/续看/反馈 题库里每站抽 4–6 条，带站名、频道、题材、集数改写，合计 5–7 条。独立 `/faq/` 页的 FAQPage JSON-LD 与可见问答逐字一致；首页渲染**完整** FAQ（与 /faq/ 逐条相同，标题按品类：观看说明/追番与观看说明/短剧观看说明/漫画阅读说明），首页和 /faq/ 都带 FAQPage，`seo_gate` 核对两边一致且首页可见。
 - **日期不造假**：不回填过去的日期。`publish_ledger.json` 记录每个作品第一次真正发布的日期，内容变了才更新 dateModified；`--release N` 每次只放出 N 个新作品（首发保底每频道 4 个），按真实节奏发布，日期自然分散；sitemap lastmod 与台账一致，禁止未来日期。
 
 ## 8. 6 套独立骨架与版面红线
@@ -126,6 +128,11 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 - 红线（`layout_check.py` 在真实 Chrome 中断言，`seo_gate.py` 做静态部分）：PC 作品页播放器在 `<main>` 内、渲染宽度 ≥ 640px、16:9；播放器底部控制条上方不能有任何元素（不允许斜切、负 margin 叠层）；文字不压图片/视频，卡片不重叠，页面无横向溢出；手机导航和标签用普通流 + flex-wrap；手机底部不许有 fixed/sticky 悬浮气泡；同源零 JS 异常、零 console.error。
 
 ## 9. SEO 细节
-- 页脚邮箱固定 `contact@<根域>`（不带 www）。
+- 页脚邮箱固定 `contact@<根域>`（不带 www）。页脚固定有「关于本站」链接，`/about/` 由站名、定位、频道、题材和 `contact@<根域>` 生成（不写“院线原片/正版”之类，连否定句也不写）。
+- 每站根目录生成自己的 `favicon.ico`（16+32px，按域名哈希的 5×5 图案 + 本站配色，互不相同），`<head>` 引用 `/favicon.ico` 和 `/img/logo.svg`。
+- 每个 HTML `<head>` 带 `<meta http-equiv="Cache-Control" content="no-transform" />` 和 `no-siteapp`；nginx 所有 `Cache-Control` 响应头都含 `no-transform`（`nginx_conf.py`），防移动搜索转码。
+- 「延伸阅读」只给漫画站用；影视/视频/短剧/动漫站的侧栏推荐叫「相关影片」，正文推荐叫「相关推荐」。
+- 短剧站（作品只有分集视频）首页播放器取最新作品第 1 集，同样带 poster/controls/playsinline/preload=metadata 和 VideoObject。
+- 标题/H1/keywords 不允许「免费观看在线观看」「在线视频在线观看」「下载在线观看」这类叠词（`copy.AWKWARD_RE`）；拼「…在线看」长尾词时先用 `copy.core_name()` 去掉站名里的“免费观看/下载/在线”。同名站（如两个「345影院」）要在原行里区分品牌后缀与副标题，数据源和 content.json 一起改。
 - 作品页/分集页 `VideoObject` 含 `duration`（ISO 8601，如 `PT10S`），用 ffprobe 读真实 mp4，没装 ffprobe 时解析 mp4 的 mvhd；`seo_gate` 再用文件实测核对（误差 ≤ 1 秒）。
 - 每站 3–5 个题材标签（每个 ≥ 4 部作品才建专题页），meta keywords 由 站名 + 定位 + 题材长尾词组成。长尾词是按模板拼的，搜索量需另用百度指数/站长工具核实。

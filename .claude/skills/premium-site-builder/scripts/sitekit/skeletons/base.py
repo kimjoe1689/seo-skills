@@ -57,13 +57,15 @@ class Skeleton:
         full = s.abs(p['url'])
         kws = p.get('keywords') or s.keywords
         img = s.abs(p['image']) if p.get('image') else None
-        tags = ['<meta charset="utf-8">', '<meta name="viewport" content="width=device-width,initial-scale=1">',
+        tags = ['<meta charset="utf-8">', '<meta http-equiv="Cache-Control" content="no-transform" />',
+                '<meta http-equiv="Cache-Control" content="no-siteapp" />', '<meta name="viewport" content="width=device-width,initial-scale=1">',
                 '<title>%s</title>' % E(p['title']), '<meta name="description" content="%s">' % E(p['desc']),
                 '<meta name="keywords" content="%s">' % E(','.join(kws)), '<link rel="canonical" href="%s">' % full,
                 '<meta property="og:type" content="%s">' % ('video.other' if p.get('video') else 'website'),
                 '<meta property="og:title" content="%s">' % E(p['title']), '<meta property="og:description" content="%s">' % E(p['desc']),
                 '<meta property="og:url" content="%s">' % full, '<meta property="og:site_name" content="%s">' % E(s.name),
-                '<meta name="theme-color" content="%s">' % self.palette['bg'], '<link rel="icon" href="/img/logo.svg" type="image/svg+xml">',
+                '<meta name="theme-color" content="%s">' % self.palette['bg'], '<link rel="icon" href="/favicon.ico" sizes="32x32">',
+                '<link rel="icon" href="/img/logo.svg" type="image/svg+xml">',
                 '<link rel="stylesheet" href="/style.css">']
         if p.get('noindex'):
             tags.append('<meta name="robots" content="noindex,follow">')
@@ -113,6 +115,6 @@ class Skeleton:
         raise NotImplementedError
 
     def render(self, p):
-        fn = getattr(self, 'page_' + p['kind'])
+        fn = getattr(self, 'page_' + p['kind'], None) or self.page_faq  # 'about' = heading/paragraph pairs
         main, aside = fn(p)
         return self.document(p, self.frame(p, main, aside))

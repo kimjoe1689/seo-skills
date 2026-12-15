@@ -17,7 +17,7 @@ class Ledger(Skeleton):
                 '<nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>'
                 % (c('hd'), c('in'), c('mark'), E(s.name), c('find'), c('tabs'), nav))
         foot = ('<footer class="%s"><div class="%s"><section><h2>相关搜索</h2><ul class="%s">%s</ul></section><section><h2>站务</h2>'
-                '<p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a> · <a href="/sitemap.xml">Sitemap</a></p>'
+                '<p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a> · <a href="/about/">关于本站</a> · <a href="/sitemap.xml">Sitemap</a></p>'
                 '<p>contact：<a href="mailto:%s">%s</a></p><p>© %s %s</p></section></div></footer>'
                 % (c('ft'), c('in'), c('tl'), ''.join('<li><a href="%s">%s</a></li>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '%s<div class="%s"><main class="%s">%s</main></div><aside class="%s"><div class="%s">%s</div></aside>%s' % (
@@ -49,8 +49,8 @@ class Ledger(Skeleton):
         top = '<section class="%s"><h2>本周影单</h2>%s</section>' % (c('blk'), self.table(s.by_date[:9], True))
         chs = ''.join('<section class="%s"><div class="%s"><h2>%s</h2><a href="%s">完整影单</a></div>%s</section>'
                       % (c('blk'), c('bh'), E(ch['name']), s.u_ch(ch['slug']), self.table(ch['items'][:6])) for ch in s.chans)
-        guide = '<section class="%s"><h2>%s</h2><div class="%s">%s</div><p><a href="/faq/">更多问题</a></p></section>' % (
-            c('blk'), E(s.guide_title), c('qa'), ''.join('<article><h3>%s</h3><p>%s</p></article>' % (E(q), E(a)) for q, a in s.guide_qa))
+        guide = '<section class="%s"><h2>%s</h2><div class="%s">%s</div><p><a href="/faq/">常见问题页</a></p></section>' % (
+            c('blk'), E(s.guide_title), c('qa'), ''.join('<article><h3>%s</h3><p>%s</p></article>' % (E(q), E(a)) for q, a in s.faq))
         return hero + top + chs + guide, self.genre_band()
 
     def listing(self, p):
