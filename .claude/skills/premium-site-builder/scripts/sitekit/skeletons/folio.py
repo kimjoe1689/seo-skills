@@ -14,7 +14,7 @@ class Folio(Skeleton):
         rs, email, year = self.footer_facts()
         head = ('<header class="%s"><a class="%s" href="/">%s</a><nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>'
                 % (c('head'), c('word'), E(s.name), c('inline'), nav))
-        foot = ('<footer class="%s"><section><h2>相关搜索</h2><p>%s</p></section><section><p><a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p>'
+        foot = ('<footer class="%s"><section><h2>相关搜索</h2><p>%s</p></section><section><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p>'
                 '<p><a href="mailto:%s">%s</a></p><p>© %s %s</p></section></footer>'
                 % (c('foot'), '　'.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '<div class="%s">%s<main class="%s">%s</main><aside class="%s">%s</aside>%s</div>' % (c('col'), head, c('main'), main, c('idx'), aside, foot)

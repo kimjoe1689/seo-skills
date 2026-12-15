@@ -15,6 +15,7 @@ import argparse
 import functools
 import http.server
 import json
+import re
 import os
 import shutil
 import socketserver
@@ -63,14 +64,16 @@ class Server(socketserver.ThreadingTCPServer):
         pass
 
 
-def run(site, chrome=None, pages=None):
+def run(site, chrome=None, pages=None, base=None):
     site = Path(site).resolve()
     node = shutil.which('node')
     if not node:
         raise SystemExit('需要 Node.js ≥ 22')
-    srv = Server(('127.0.0.1', 0), functools.partial(Quiet, directory=str(site)))
-    threading.Thread(target=srv.serve_forever, daemon=True).start()
-    base = 'http://127.0.0.1:%d' % srv.server_address[1]
+    srv = None
+    if not base:  # local build served on a loopback port; with --base the live site is checked instead
+        srv = Server(('127.0.0.1', 0), functools.partial(Quiet, directory=str(site)))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base = 'http://127.0.0.1:%d' % srv.server_address[1]
     prof = tempfile.mkdtemp(prefix='seo_layout_')
     proc = subprocess.Popen([find_chrome(chrome), '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + prof,
                              '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--mute-audio',
@@ -98,7 +101,8 @@ def run(site, chrome=None, pages=None):
             proc.wait(10)
         except subprocess.TimeoutExpired:
             proc.kill()
-        srv.shutdown()
+        if srv:
+            srv.shutdown()
         for _ in range(20):  # Chrome releases its profile files a moment after exit
             shutil.rmtree(prof, ignore_errors=True)
             if not os.path.exists(prof):
@@ -112,11 +116,14 @@ def main():
     ap.add_argument('--chrome')
     ap.add_argument('--pages', help='逗号分隔的 URL，默认自动抽样')
     ap.add_argument('--json')
+    ap.add_argument('--base', help='线上站点根地址，如 https://www.example.com（页面清单仍取自 --site 的本地 build）')
     a = ap.parse_args()
+    if a.base and not re.fullmatch(r'https?://[a-z0-9.-]+(:\d+)?', a.base.rstrip('/')):
+        raise SystemExit('--base 只写协议加主机，例如 https://www.example.com')
     pages = [{'url': u, 'kind': 'page'} for u in a.pages.split(',')] if a.pages else None
     if pages and any(not x['url'].startswith('/') for x in pages):
         raise SystemExit('--pages 要写站内路径，例如 /,/faq/（Git Bash 下先设 MSYS_NO_PATHCONV=1）')
-    res = run(a.site, a.chrome, pages)
+    res = run(a.site, a.chrome, pages, a.base.rstrip('/') if a.base else None)
     bad = [x for x in res if x['problems']]
     for x in res:
         pl = (' 播放器 %dx%d' % (x['player']['w'], x['player']['h'])) if x['player'] else ''

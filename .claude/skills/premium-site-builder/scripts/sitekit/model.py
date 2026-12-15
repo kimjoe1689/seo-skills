@@ -229,7 +229,10 @@ class SiteModel:
                 p = Path(hv['src'])
                 hv['duration'] = media_facts(p)[0] if p.is_file() else None
         self.dur = int(round(median(durs))) if durs else 10
-        self.genres, assign = C.assign_genres(self.items, self.positioning, self.host)
+        forced = [g for g in (self.ct.get('genres') or []) if g in C.GENRES[self.positioning]]
+        if self.ct.get('genres') and len(forced) != len(self.ct['genres']):
+            self.errors.append('genres 只能取 %s 的题材' % '/'.join(C.GENRES[self.positioning]))
+        self.genres, assign = C.assign_genres(self.items, self.positioning, self.host, forced=forced or None)
         for it, g in zip(self.items, assign):
             it['genres'] = g
         # real publish dates from the ledger
@@ -268,7 +271,13 @@ class SiteModel:
         info = dict(domain=self.host, name=self.name, positioning=self.positioning, chan_names=[c['name'] for c in self.chans],
                     genres=self.genres, n=len(self.items), email=self.email, dur=self.dur, type=self.type,
                     eps=min(len(it['subs']) for it in self.items) if self.type != 'video' else 1)
-        self.faq = C.faq(info)
+        own = self.ct.get('faq')
+        if own:  # site-written FAQ: 5-7 entries, the first must say truthfully what the content is
+            self.faq = [(str(x.get('q', '')).strip(), str(x.get('a', '')).strip()) for x in own]
+            if not 5 <= len(self.faq) <= 7 or not all(q and a for q, a in self.faq):
+                self.errors.append('content.json 的 faq 需 5–7 条且问答都不为空')
+        else:
+            self.faq = C.faq(info)
         for it in self.items:
             it['plot_head'], it['notes'] = C.item_notes(info, it)
         for q, a in self.faq:

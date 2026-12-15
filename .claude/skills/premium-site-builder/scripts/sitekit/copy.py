@@ -89,7 +89,7 @@ def genre_scores(item, positioning):
     return out
 
 
-def assign_genres(items, positioning, domain, lo=3, hi=5, per_tag=4):
+def assign_genres(items, positioning, domain, lo=3, hi=5, per_tag=4, forced=None):
     """Pick 3-5 genre tags for the site and give every item 1-2 of them, each tag ending with >= per_tag items.
 
     Explicit item['genres'] from content.json always win. Otherwise the best-matching genres by text are used and,
@@ -101,7 +101,7 @@ def assign_genres(items, positioning, domain, lo=3, hi=5, per_tag=4):
     r = rng(domain, 'genres')
     order = sorted(names, key=lambda g: (-total[g], r.random()))
     k = max(lo, min(hi, len(items) // per_tag, len([g for g in names if total[g] > 0]) or lo))
-    chosen = order[:k]
+    chosen = list(forced)[:hi] if forced and len(forced) >= lo else order[:k]
     assign = [[] for _ in items]
     for i, it in enumerate(items):
         exp = [g for g in (it.get('genres') or []) if g in chosen]

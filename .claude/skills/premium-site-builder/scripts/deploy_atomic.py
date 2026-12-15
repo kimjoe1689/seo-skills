@@ -123,6 +123,7 @@ def main():
     ap.add_argument('--acme-dns', help='DNS-01 验证用的 acme.sh DNS 插件，如 dns_ali / dns_cf / dns_dp（默认 HTTP-01 webroot）')
     ap.add_argument('--acme-env', help='DNS API 凭据文件（KEY=VALUE 每行一个，如 Ali_Key=…），只随包上传、用完即删，不打印')
     ap.add_argument('--acme-email', help='Let\'s Encrypt 账户邮箱（可选）')
+    ap.add_argument('--certbot', action='store_true', help='服务器没有 acme.sh 时用发行版 certbot 签发（可不填邮箱）')
     ap.add_argument('--cert-min-days', type=int, default=7, help='证书剩余有效期少于这个天数就重新签发')
     opt = ap.parse_args()
 
@@ -164,7 +165,9 @@ def main():
         env += ' ACME_DNS=%s' % acme_dns
     email = opt.acme_email or acme.get('email')
     if email and re.fullmatch(r'[\w.+-]+@[\w-]+(\.[\w-]+)+', email):
-        env += ' ACME_EMAIL=%s' % email
+        env += ' ACME_EMAIL=%s CERTBOT_EMAIL=%s' % (email, email)
+    if opt.certbot or acme.get('certbot'):
+        env += ' CERTBOT=1'
     site_root = (cfg.get('server') or {}).get('site_root')
     if site_root:
         env += ' WWW=%s' % site_root

@@ -15,7 +15,7 @@ class Journal(Skeleton):
         head = ('<header class="%s"><p class="%s">%s · %s</p><a class="%s" href="/">%s</a><nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>'
                 % (c('mast'), c('dateline'), self.date(s.today), E(s.ct.get('theme') or ''), c('title'), E(s.name), c('rule'), nav))
         foot = ('<footer class="%s"><div class="%s"><section><h2>相关搜索</h2><p>%s</p></section><section><h2>编辑部</h2>'
-                '<p>来信：<a href="mailto:%s">%s</a></p><p><a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></div></footer>'
+                '<p>来信：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></div></footer>'
                 % (c('foot'), c('page'), ' / '.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '%s<div class="%s %s"><main class="%s">%s</main><aside class="%s">%s</aside></div>%s' % (
             head, c('page'), c('split'), c('main'), main, c('aside'), aside, foot)

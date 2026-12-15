@@ -18,7 +18,7 @@ class Rail(Skeleton):
                 '<div class="%s"><h2>频道</h2><ul>%s</ul></div>%s</aside>'
                 % (c('side'), c('id'), c('logo'), E(s.name), E(s.name), E(s.ct.get('theme') or ''), c('mnav'), nav, c('chlist'), chans, aside))
         foot = ('<footer class="%s"><section><h2>相关搜索</h2><ul class="%s">%s</ul></section><section><p>反馈邮箱 <a href="mailto:%s">%s</a> ·'
-                ' <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></footer>'
+                ' <a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></footer>'
                 % (c('foot'), c('kw'), ''.join('<li><a href="%s">%s</a></li>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '<div class="%s">%s<div class="%s"><main class="%s">%s</main>%s</div></div>' % (c('shell'), side, c('col'), c('main'), main, foot)
 

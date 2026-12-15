@@ -37,6 +37,7 @@ trap 'rm -f "$PKG/acme_dns.env"' EXIT  # DNS API credentials never outlive the r
 REL=$WWW/.seo_releases; STG=$WWW/.seo_stage
 mkdir -p "$REL" "$STG"
 NGT_LOG=$PKG/nginx_t.log
+PENDING=${PENDING:-/root/seo_cert_pending.txt}  # read by seo_cert_retry.sh (hourly certbot retries, never self-signed)
 
 say() { echo "##SITE $1 $2 ${3:-}"; }
 ngt() { $NGINX_BIN -t >"$NGT_LOG" 2>&1; }
@@ -118,13 +119,17 @@ issue_cert() { # pre host root dir -> 0 when a formal certificate is installed
       $ACME --install-cert -d "$main" --key-file "$CERT/$dir/privkey.pem" --fullchain-file "$CERT/$dir/fullchain.pem" \
         --reloadcmd "$NGINX_BIN -t && $NGINX_BIN -s reload"
     ) >"$log" 2>&1
-  elif command -v certbot >/dev/null 2>&1 && [ -n "${CERTBOT_EMAIL:-}" ]; then
-    certbot certonly --webroot -w "$WWW/$dir" $doms --cert-name "$main" -m "$CERTBOT_EMAIL" --agree-tos --non-interactive \
-      --keep-until-expiring --deploy-hook "$NGINX_BIN -t && $NGINX_BIN -s reload" >"$log" 2>&1 \
-      && cp -L "/etc/letsencrypt/live/$main/fullchain.pem" "$CERT/$dir/fullchain.pem" \
-      && cp -L "/etc/letsencrypt/live/$main/privkey.pem" "$CERT/$dir/privkey.pem"
+  elif command -v certbot >/dev/null 2>&1 && { [ -n "${CERTBOT_EMAIL:-}" ] || [ "${CERTBOT:-0}" = 1 ]; }; then
+    # certbot from the distro (EPEL): webroot HTTP-01; links point at /etc/letsencrypt/live so renewals take effect
+    local who="--register-unsafely-without-email"; [ -n "${CERTBOT_EMAIL:-}" ] && who="-m $CERTBOT_EMAIL"
+    certbot certonly --webroot -w "$WWW/$dir" $doms --cert-name "$main" $who --agree-tos --non-interactive \
+      --keep-until-expiring --key-type rsa --rsa-key-size 2048 --deploy-hook "$NGINX_BIN -t && $NGINX_BIN -s reload" >"$log" 2>&1 \
+      && [ -s "/etc/letsencrypt/live/$main/fullchain.pem" ] \
+      && rm -f "$CERT/$dir/fullchain.pem" "$CERT/$dir/privkey.pem" \
+      && ln -s "/etc/letsencrypt/live/$main/fullchain.pem" "$CERT/$dir/fullchain.pem" \
+      && ln -s "/etc/letsencrypt/live/$main/privkey.pem" "$CERT/$dir/privkey.pem"
   else
-    echo "既没有 $ACME，也没有配置 CERTBOT_EMAIL 的 certbot" >"$log"
+    echo "既没有 $ACME，也没有可用的 certbot（需 CERTBOT=1 或 CERTBOT_EMAIL）" >"$log"
   fi
   chmod 600 "$CERT/$dir/privkey.pem" 2>/dev/null
   if [ "$pre" = www ] || [ "$pre" = @ ]; then has_cert "$dir" "$host" "$root"; else has_cert "$dir" "$host"; fi
@@ -187,7 +192,8 @@ if [ -n "$NEED_CERT" ]; then
   fi
   for it in $NEED_CERT; do
     IFS=: read -r pre host root dir <<<"$it"
-    issue_cert "$pre" "$host" "$root" "$dir" || { NOCERT="$NOCERT$host "; echo "##NOTE $host 证书未就绪（$CERT_WHY），该站跳过"; }
+    issue_cert "$pre" "$host" "$root" "$dir" || { NOCERT="$NOCERT$host "; echo "##NOTE $host 证书未就绪（$CERT_WHY），该站跳过，已记入 $PENDING 等待重试"
+      grep -qxF "$root" "$PENDING" 2>/dev/null || echo "$root" >>"$PENDING"; }
   done
 fi
 

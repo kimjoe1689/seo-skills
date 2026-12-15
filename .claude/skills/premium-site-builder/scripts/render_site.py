@@ -94,10 +94,19 @@ def cut(s, n=110):
     return s if len(s) <= n else s[:n - 1] + '…'
 
 
+def home_title(s):
+    t = s.ct.get('home_title')
+    if t:  # an operator-fixed home title must still start with the full line
+        if not t.startswith(s.line):
+            raise SystemExit('home_title 必须以完整原行开头')
+        return t
+    return '%s｜%s' % (s.line, s.ct.get('theme') or s.name)
+
+
 def pages(s):
     L, P = s.line, []
     hero = s.hero()
-    P.append(dict(kind='home', url='/', title='%s｜%s' % (L, s.ct.get('theme') or s.name), h1=L, desc=s.ct['desc'],
+    P.append(dict(kind='home', url='/', title=home_title(s), h1=L, desc=s.ct['desc'],
                   image=hero['poster'] if hero else s.by_date[0]['img'],
                   video=dict(src=hero['video'], poster=hero['poster'], w=hero['w'], h=hero['h'], label=hero['label']) if hero else None,
                   ld=[{'@context': 'https://schema.org', '@type': 'WebSite', 'name': s.name, 'alternateName': L, 'url': s.abs('/'),
@@ -150,6 +159,16 @@ def pages(s):
                   ld=[{'@context': 'https://schema.org', '@type': 'FAQPage',
                        'mainEntity': [{'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': a}} for q, a in s.faq]},
                       s.ld_crumbs([(s.name, '/'), ('常见问题', '/faq/')])], date=s.by_date[0]['modified']))
+    latest = s.by_date[:24]  # newest works by their real publish date (ledger); no invented rankings
+    P.append(dict(kind='tag', url='/latest/', title='%s｜最近更新' % L, h1='%s｜最近更新' % L,
+                  desc='%s｜%s最近更新：按真实上线日期排列的最新 %d 部作品。' % (L, s.name, len(latest)),
+                  lead='最近上线的 %d 部作品，按发布日期从新到旧排列' % len(latest), items=latest, image=latest[0]['img'],
+                  keywords=['最近更新'] + s.keywords[:6],
+                  ld=[s.ld_crumbs([(s.name, '/'), ('最近更新', '/latest/')]),
+                      {'@context': 'https://schema.org', '@type': 'ItemList', 'name': '%s最近更新' % s.name,
+                       'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'url': s.abs(it['href']), 'name': it['title']}
+                                           for i, it in enumerate(latest)]}],
+                  date=max(x['modified'] for x in latest)))
     P.append(dict(kind='index', url='/sitemap.html', title='%s｜内容索引' % L, h1='%s｜内容索引' % L,
                   desc='%s｜%s内容索引：%d 个频道、%d 个专题、%d 部作品。' % (L, s.name, len(s.chans), len(s.tags), len(s.items)),
                   lead='共 %d 部作品，按频道与专题整理。' % len(s.items), image=s.by_date[0]['img'],

@@ -15,7 +15,7 @@ class Marquee(Skeleton):
         head = ('<header class="%s"><a class="%s" href="/"><img src="/img/logo.svg" alt="%s" width="30" height="30"><strong>%s</strong></a>'
                 '<nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>' % (c('top'), c('logo'), E(s.name), E(s.name), c('nav'), nav))
         foot = ('<footer class="%s"><div class="%s"><section><h2>相关搜索</h2><nav aria-label="相关搜索" class="%s">%s</nav></section>'
-                '<section><h2>关于本站</h2><p>%s</p><p>邮箱：<a href="mailto:%s">%s</a></p><p><a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p>'
+                '<section><h2>关于本站</h2><p>%s</p><p>邮箱：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p>'
                 '<p>© %s %s</p></section></div></footer>'
                 % (c('foot'), c('box'), c('rs'), ''.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs), E(s.ct.get('theme') or s.name),
                    email, email, year, E(s.name)))

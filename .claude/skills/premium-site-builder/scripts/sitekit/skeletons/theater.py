@@ -12,7 +12,7 @@ class Theater(Skeleton):
         nav = ''.join('<li><a href="%s">%s</a></li>' % (u, E(n)) for n, u in self.nav_items())
         rs, email, year = self.footer_facts()
         foot = ('<footer class="%s"><div class="%s"><section class="%s"><h2>相关搜索</h2><p>%s</p></section>'
-                '<section class="%s"><h2>%s</h2><p>内容反馈：<a href="mailto:%s">%s</a></p><p><a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a> · <a href="/sitemap.xml">XML 地图</a></p>'
+                '<section class="%s"><h2>%s</h2><p>内容反馈：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a> · <a href="/sitemap.xml">XML 地图</a></p>'
                 '<p class="%s">© %s %s</p></section></div></footer>'
                 % (c('foot'), c('wrap'), c('fcol'), ' '.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs),
                    c('fcol'), E(self.s.name), email, email, c('fine'), year, E(self.s.name)))

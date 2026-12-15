@@ -17,7 +17,7 @@ class Ledger(Skeleton):
                 '<nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>'
                 % (c('hd'), c('in'), c('mark'), E(s.name), c('find'), c('tabs'), nav))
         foot = ('<footer class="%s"><div class="%s"><section><h2>相关搜索</h2><ul class="%s">%s</ul></section><section><h2>站务</h2>'
-                '<p><a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a> · <a href="/sitemap.xml">Sitemap</a></p>'
+                '<p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a> · <a href="/sitemap.xml">Sitemap</a></p>'
                 '<p>contact：<a href="mailto:%s">%s</a></p><p>© %s %s</p></section></div></footer>'
                 % (c('ft'), c('in'), c('tl'), ''.join('<li><a href="%s">%s</a></li>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '%s<div class="%s"><main class="%s">%s</main></div><aside class="%s"><div class="%s">%s</div></aside>%s' % (
