@@ -162,6 +162,9 @@ FAQ_BANK = {
     'find': [('怎样在{name}找到想看的{noun}？', '首页按频道整理了{chans}，另有{genres}等题材专题；也可以从内容索引页一次浏览全部 {n} 部作品。'),
              ('{name}有哪些题材分类？', '目前设有{genres}几个题材专题，以及{chans}等频道，每个专题页都列出了对应作品。'),
              ('想找{g0}类的作品该看哪里？', '打开「{g0}」专题页即可看到全部相关作品，详情页底部的标签也会跳到对应专题。')],
+    'device_comic': [('手机上能直接阅读吗？', '可以。页面针对手机和电脑分别排版，手机竖屏下插画铺满屏幕宽度，无需安装任何应用。'),
+                     ('需要注册账号才能读吗？', '不需要。{name}的漫画都在网页上直接阅读，没有会员和登录，把作品页加入收藏即可随时回来。'),
+                     ('电脑和手机读到的内容一样吗？', '一样。同一个网址在电脑和手机上都能打开，只是排版会按屏幕宽度自动调整。')],
     'device': [('手机上能直接观看吗？', '可以。页面针对手机和电脑分别排版，播放器支持全屏和拖动进度，无需安装任何应用。'),
                ('需要下载客户端或注册账号吗？', '不需要。{name}所有内容都在网页上直接浏览和播放，不提供下载安装包，也没有会员和登录。'),
                ('电脑和手机看的内容一样吗？', '一样。同一个网址在电脑和手机上都能打开，只是排版会按屏幕宽度自动调整。')],
@@ -189,7 +192,7 @@ def faq(site):
     r.shuffle(pool)
     n = r.randint(5, 7) - 1
     for d in pool[:n]:
-        qa.append(r.choice(FAQ_BANK[d]))
+        qa.append(r.choice(FAQ_BANK['device_comic' if d == 'device' and site['type'] == 'comic' else d]))
     return [(_fmt(q, v), _fmt(a, v)) for q, a in qa]
 
 
@@ -212,6 +215,7 @@ HEADS = {
     'plot': ['剧情梗概', '故事简介', '内容简介', '剧情介绍'],
     'hl': ['看点解读', '看点拆解', '编辑点评', '值得一看的地方'],
     'play': ['画质与播放说明', '观看说明', '播放提示', '观看指南'],
+    'read': ['阅读说明', '阅读提示', '翻页与阅读', '阅读指南'],
 }
 
 
@@ -227,7 +231,55 @@ def item_notes(site, it):
     else:
         v = dict(dur=int(round(it.get('dur') or site['dur'])), res=it.get('res') or '720p')
         play = [p.format(**v) for p in r.sample(PLAY_NOTES, 2)]
-    secs = [(r.choice(HEADS['hl']), hl), (r.choice(HEADS['play']), play)]
+    secs = [(r.choice(HEADS['hl']), hl), (r.choice(HEADS['read' if site['type'] == 'comic' else 'play']), play)]
     if r.random() < 0.5:
         secs.reverse()
     return r.choice(HEADS['plot']), secs
+
+
+# ------------------------------------------------------------------ home-page guide (by category, not one shared block)
+GUIDE_TITLE = {'video': '观看说明', 'anime': '追番与观看说明', 'drama': '短剧观看说明', 'comic': '漫画阅读说明'}
+GUIDE_BANK = {
+    'video': [('打开作品页就能播放吗？', '可以。点击封面进入作品页，播放器在页面主栏，点一下即开始播放，支持全屏和拖动进度。'),
+              ('手机上怎么看更顺畅？', '手机浏览器直接打开即可，横屏后点全屏画面更大；播放器在点击后才加载画面，不会提前消耗流量。'),
+              ('画面清晰度如何？', '短片为高清 H.264 编码，电脑和手机浏览器都能直接播放；网络较慢时会先显示封面。'),
+              ('一部作品有多长？', '每部作品是一段约{dur}秒的原创短片，页面同时附剧情简介与看点，适合在休息间隙看完。'),
+              ('看完怎么接着看下一部？', '播放器下方有上一部、下一部和同题材推荐，也可以从频道或题材专题继续挑选。')],
+    'anime': [('怎么追{name}的更新？', '新作品按真实发布日期上线，首页的最新内容和「最近更新」页按时间排列，收藏后回来就能看到新内容。'),
+              ('作品怎么播放？', '进入作品页点播放即可，支持全屏和拖动进度；每部约{dur}秒，配本站撰写的剧情介绍。'),
+              ('手机能追吗？', '可以，手机浏览器直接打开即可播放，横屏全屏观看效果更好，无需安装应用。'),
+              ('看完一部接着看什么？', '作品页下方有上一部、下一部和同题材推荐，按题材专题也能一口气连着看。')],
+    'drama': [('短剧怎么选集？', '每部短剧共{eps}集，作品页下方列出全部分集，点集数即可切换，每集约{dur}秒。'),
+              ('能一集接一集连着看吗？', '每一集页面都有上一集、下一集按钮，看完直接点下一集即可连播，不用回到列表。'),
+              ('手机竖屏看方便吗？', '短剧页面针对手机排版，播放器宽度撑满屏幕，点全屏后可横屏观看。'),
+              ('从哪一集开始看？', '建议从第 1 集看起；作品页的分集剧情可以帮你快速了解前情，再挑感兴趣的一集。')],
+    'drama1': [('一部短剧有多长？', '每部短剧是一段约{dur}秒的原创短片，配本站撰写的剧情简介，几分钟就能看完好几部。'),
+               ('能一部接一部连着看吗？', '播放器下方有上一部、下一部和同题材推荐，看完直接点下一部即可。'),
+               ('手机竖屏看方便吗？', '页面针对手机排版，播放器宽度撑满屏幕，点全屏后可横屏观看。'),
+               ('怎样找同类型的短剧？', '作品页的题材标签和首页的题材专题都按类型整理，点进去即可看到同类作品。')],
+    'comic': [('漫画怎么阅读？', '进入作品页后在目录里选择章节，每部共{eps}话，每话配插画与章节导读，从第 1 话开始读即可。'),
+              ('怎样连续阅读下一话？', '每一话页面底部都有上一话、下一话，读完直接点下一话，不用返回目录。'),
+              ('手机上阅读体验如何？', '手机竖屏下插画铺满屏幕宽度，电脑端两侧留白便于专注阅读；图片按需加载，翻页更快。'),
+              ('怎么把喜欢的漫画放进书架？', '本站无需注册，把作品页加入浏览器收藏或书签就相当于放进书架，下次可直接回到目录继续读。')],
+}
+
+
+def guide_category(site):
+    """comic / drama / anime / video, from the site type and what its name and title line promise."""
+    if site['type'] == 'comic':
+        return 'comic'
+    text = site['name'] + site.get('line', '')
+    if site['type'] == 'drama' or '短剧' in text:
+        return 'drama'
+    if '动漫' in text or '番' in text:
+        return 'anime'
+    return 'video'
+
+
+def guide(site):
+    """(title, 3 Q&A) for the home-page guide block, worded for the site's category only."""
+    cat = guide_category(site)
+    bank = GUIDE_BANK['drama1' if cat == 'drama' and site['type'] != 'drama' else cat]
+    r = rng(site['domain'], 'guide')
+    v = dict(name=site['name'], dur=site['dur'], eps=site['eps'])
+    return GUIDE_TITLE[cat], [(q.format(**v), a.format(**v)) for q, a in r.sample(bank, 3)]

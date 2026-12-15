@@ -69,7 +69,10 @@ def preflight(x):
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         return '门禁未过: ' + ' | '.join(l for l in r.stdout.splitlines() if l.startswith(' -'))[:300]
-    r = subprocess.run([sys.executable, str(HERE / 'seo_gate.py'), '--site', str(b), '--host', x['domain']],
+    # plan entries marked legacy_media (transitional: per-work media not generated yet) only warn on same-site duplicates
+    r = subprocess.run([sys.executable, str(HERE / 'seo_gate.py'), '--site', str(b), '--host', x['domain']]
+                       + (['--home-title', x['home_title']] if x.get('home_title') else [])
+                       + (['--allow-dup-media'] if x.get('legacy_media') else []),
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         return 'SEO/文案门禁未过: ' + ' | '.join(l.strip() for l in r.stdout.splitlines() if l.startswith(' -'))[:300]

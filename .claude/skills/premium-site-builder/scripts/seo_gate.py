@@ -15,6 +15,10 @@
   9. 播放器位置：<video> 不得放在 <aside> 里；所有 <video> 带 poster/controls/playsinline/preload=metadata
  10. 同站媒体不重复：站内所有图片/视频文件按内容（sha256）去重，同一张图不得以不同文件名重复出现；
      同一个视频文件不得被两个及以上作品页/分集页共用（首页预告片除外）
+ 11. 品类文案：任何页面不得出现通用的「阅读与观看说明」；漫画站（有 /comic/ 页）不得出现「下载视频」、<video>、
+     「播放提示 / 画质与播放说明 / 观看说明 / 观看指南」等观影文案
+ 13. 首页 H1：给了 --home-title 时，首页唯一的 H1 必须与它逐字相同（完整原行，含「-xx在线观看/在线阅读」）
+ 12. 站内搜索：/search/index.html（noindex，不进 sitemap）与 /search-index.json 存在，索引覆盖全部作品页
 """
 import argparse
 import datetime as _dt
@@ -242,6 +246,33 @@ def check(site, host, root=None, today=None):
     for src, urls in sorted(clip_use.items()):
         if len(urls) > 1:
             errs.append('同一个视频 %s 被 %d 个页面共用（%s 等），每个作品/分集应有自己的视频' % (src, len(urls), '、'.join(sorted(urls)[:3])))
+    # 11. category wording
+    is_comic = any(u.startswith('/comic/') for u in pages)
+    for url, f in sorted(pages.items()):
+        raw = f.read_text(encoding='utf-8')
+        if '阅读与观看说明' in raw:
+            errs.append('%s 出现通用的「阅读与观看说明」，应按品类写（观看说明/追番与观看说明/短剧观看说明/漫画阅读说明）' % url)
+        if is_comic:
+            for w in ('下载视频', '<video', '播放提示', '画质与播放说明', '观看说明', '观看指南', '视频加载'):
+                if w in raw:
+                    errs.append('%s 漫画站出现观影文案「%s」' % (url, w))
+    # 12. site search
+    sp, si = site / 'search' / 'index.html', site / 'search-index.json'
+    if not sp.exists() or not si.exists():
+        errs.append('缺少站内搜索页 /search/ 或 /search-index.json')
+    else:
+        if 'noindex' not in sp.read_text(encoding='utf-8'):
+            errs.append('/search/ 应为 noindex')
+        try:
+            idx = json.loads(si.read_text(encoding='utf-8'))
+            have = {x.get('u') for x in idx}
+            det = {u for u in pages if re.match(r'^/(video|drama|comic)/[^/]+/$', u)}
+            if det - have:
+                errs.append('search-index.json 缺 %d 个作品页（如 %s）' % (len(det - have), sorted(det - have)[0]))
+        except ValueError as e:
+            errs.append('search-index.json 不是合法 JSON: %s' % e)
+        if sm.exists() and '/search/' in sm.read_text(encoding='utf-8'):
+            errs.append('sitemap.xml 不应收录 /search/')
     info['media_files'] = sum(len(v) for v in byhash.values())
     info['media_unique'] = len(byhash)
     info.update(pages=len(pages), videos=vids, faq_page=faq_ok, genre_tags=genre_tags)
@@ -255,8 +286,24 @@ def main():
     ap.add_argument('--root')
     ap.add_argument('--today')
     ap.add_argument('--json')
+    ap.add_argument('--home-title', help='完整原行（如「土豪漫画 | …-土豪漫画在线阅读」），首页 H1 必须与之逐字相同')
+    ap.add_argument('--allow-dup-media', action='store_true',
+                    help='过渡用：同站重复媒体（第 10 项）只警告不拦截。仅限还没补齐独立素材、线上本来就是轮换图的旧站重发，须在汇报里列出')
     a = ap.parse_args()
     errs, info = check(a.site, a.host.lower(), a.root, a.today)
+    if a.home_title:
+        import html as _h
+        hp = Path(a.site) / 'index.html'
+        h1 = re.findall(r'<h1[^>]*>(.*?)</h1>', hp.read_text(encoding='utf-8'), re.S) if hp.exists() else []
+        got = [_h.unescape(re.sub(r'<[^>]+>', '', x)).strip() for x in h1]
+        if got != [a.home_title.strip()]:
+            errs.append('首页 H1 应为完整原行「%s」，实际 %s' % (a.home_title.strip(), got))
+    if a.allow_dup_media:
+        warn = [e for e in errs if e.startswith(('同站重复媒体', '……另有', '同一个视频 '))]
+        errs = [e for e in errs if e not in warn]
+        if warn:
+            print('警告（--allow-dup-media，未拦截）: 同站重复媒体 %d 项' % len(warn))
+        info['dup_media_warnings'] = len(warn)
     print('页面 %d | VideoObject %d | FAQ %s 条 | 题材专题 %s | 首页关键词 %d 个'
           % (info['pages'], info['videos'], info.get('faq', 0), '、'.join(info['genre_tags']), len(info.get('keywords', []))))
     print('错误数: %d' % len(errs))

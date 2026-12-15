@@ -112,6 +112,7 @@ SITE = '''    root %(root)s;
     }
     location = /robots.txt { expires 1h; access_log off; try_files $uri =404; }
     location = /sitemap.xml { expires 1h; try_files $uri =404; }
+    location = /search { add_header Cache-Control "no-cache"; try_files /search/index.html =404; }
     location / {
         add_header Cache-Control "no-cache";
         try_files $uri $uri/ =404;

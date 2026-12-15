@@ -65,6 +65,8 @@ class Skeleton:
                 '<meta property="og:url" content="%s">' % full, '<meta property="og:site_name" content="%s">' % E(s.name),
                 '<meta name="theme-color" content="%s">' % self.palette['bg'], '<link rel="icon" href="/img/logo.svg" type="image/svg+xml">',
                 '<link rel="stylesheet" href="/style.css">']
+        if p.get('noindex'):
+            tags.append('<meta name="robots" content="noindex,follow">')
         if img:
             tags.append('<meta property="og:image" content="%s">' % img)
         if p.get('video'):

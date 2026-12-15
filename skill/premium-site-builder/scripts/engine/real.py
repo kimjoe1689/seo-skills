@@ -192,6 +192,17 @@ def dialect_for(tp, idx):
 MACRO_ON = os.environ.get('MACRO_OFF') != '1'
 
 
+
+def guide_title(tp, line):
+    """Home guide heading by category (never the shared 阅读与观看说明)."""
+    if tp == 'comic':
+        return '漫画阅读说明'
+    if tp == 'drama' or '短剧' in line:
+        return '短剧观看说明'
+    if '动漫' in line or '番' in line:
+        return '追番与观看说明'
+    return '观看说明'
+
 class Builder:
     def __init__(self, tp, idx, content, assets, out):
         self.tp, self.idx, self.ct, self.assets, self.out = tp, idx, content, assets, out
@@ -422,7 +433,7 @@ class Builder:
         return qa
 
     def faq(self):
-        return '<h2>%s阅读与观看说明</h2>' % E(self.line) + ''.join(self.iw('wqa', '<h3>%s</h3><p>%s</p>' % (E(q), E(a))) for q, a in self.faq_qa())
+        return '<h2>%s%s</h2>' % (E(self.line), guide_title(self.tp, self.line)) + ''.join(self.iw('wqa', '<h3>%s</h3><p>%s</p>' % (E(q), E(a))) for q, a in self.faq_qa())
 
     def textm(self):
         paras = ''.join(self.iw('wtp', '<p>%s</p>' % E(p)) for p in self.ct['intro'].split('\n\n') if p.strip())

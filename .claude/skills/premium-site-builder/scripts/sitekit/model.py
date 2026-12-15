@@ -271,6 +271,7 @@ class SiteModel:
         info = dict(domain=self.host, name=self.name, positioning=self.positioning, chan_names=[c['name'] for c in self.chans],
                     genres=self.genres, n=len(self.items), email=self.email, dur=self.dur, type=self.type,
                     eps=min(len(it['subs']) for it in self.items) if self.type != 'video' else 1)
+        self.guide_title, self.guide_qa = C.guide(dict(info, line=self.line))
         own = self.ct.get('faq')
         if own:  # site-written FAQ: 5-7 entries, the first must say truthfully what the content is
             self.faq = [(str(x.get('q', '')).strip(), str(x.get('a', '')).strip()) for x in own]

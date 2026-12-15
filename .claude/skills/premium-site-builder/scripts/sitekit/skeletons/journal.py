@@ -15,7 +15,7 @@ class Journal(Skeleton):
         head = ('<header class="%s"><p class="%s">%s · %s</p><a class="%s" href="/">%s</a><nav class="%s" aria-label="主导航"><ul>%s</ul></nav></header>'
                 % (c('mast'), c('dateline'), self.date(s.today), E(s.ct.get('theme') or ''), c('title'), E(s.name), c('rule'), nav))
         foot = ('<footer class="%s"><div class="%s"><section><h2>相关搜索</h2><p>%s</p></section><section><h2>编辑部</h2>'
-                '<p>来信：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></div></footer>'
+                '<p>来信：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></div></footer>'
                 % (c('foot'), c('page'), ' / '.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '%s<div class="%s %s"><main class="%s">%s</main><aside class="%s">%s</aside></div>%s' % (
             head, c('page'), c('split'), c('main'), main, c('aside'), aside, foot)
@@ -46,8 +46,8 @@ class Journal(Skeleton):
         latest = '<section class="%s"><h2>最新文章</h2>%s</section>' % (c('sect'), ''.join(self.story(it, i > 1, i == 0) for i, it in enumerate(s.by_date[:5])))
         chs = ''.join('<section class="%s"><h2><a href="%s">%s</a></h2><div class="%s">%s</div></section>'
                       % (c('sect'), s.u_ch(ch['slug']), E(ch['name']), c('cols'), ''.join(self.story(it) for it in ch['items'][:4])) for ch in s.chans)
-        guide = '<section class="%s"><h2>%s阅读与观看说明</h2>%s<p><a href="/faq/">查看全部问答 →</a></p></section>' % (
-            c('sect'), E(s.name), ''.join('<h3>%s</h3><p>%s</p>' % (E(q), E(a)) for q, a in s.faq[:3]))
+        guide = '<section class="%s"><h2>%s</h2>%s<p><a href="/faq/">查看全部问答 →</a></p></section>' % (
+            c('sect'), E(s.guide_title), ''.join('<h3>%s</h3><p>%s</p>' % (E(q), E(a)) for q, a in s.guide_qa))
         return lead + latest + chs + guide, self.topics() + self.further(s.by_date[5:11], '编辑推荐')
 
     def listing(self, p):
@@ -73,7 +73,7 @@ class Journal(Skeleton):
                % (c('art'), c('kick'), s.u_ch(it['cslug']), E(it['channel']), self.date(it['published']),
                   ' · %s' % self.mins(it['dur']) if it.get('dur') else '', E(p['h1']), c('dek'), E(it['summary']), c('fig'), media,
                   c('tagl'), tags, E(it['plot_head']), body, notes, subs, c('pn'), p['prev'][0], E(p['prev'][1]), p['next'][0], E(p['next'][1])))
-        rel = '<section class="%s"><h2>相关推荐</h2><div class="%s">%s</div></section>' % (c('sect'), c('cols'), ''.join(self.story(x) for x in p['related']))
+        rel = '<section class="%s"><h2>相关推荐</h2><div class="%s">%s</div></section>' % (c('sect'), c('cols'), ''.join(self.story(x) for x in p['related'][:6]))
         return art + rel, self.further(p['related'][:5]) + self.topics()
 
     def page_sub(self, p):

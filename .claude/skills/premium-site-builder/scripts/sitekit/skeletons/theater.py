@@ -12,7 +12,7 @@ class Theater(Skeleton):
         nav = ''.join('<li><a href="%s">%s</a></li>' % (u, E(n)) for n, u in self.nav_items())
         rs, email, year = self.footer_facts()
         foot = ('<footer class="%s"><div class="%s"><section class="%s"><h2>相关搜索</h2><p>%s</p></section>'
-                '<section class="%s"><h2>%s</h2><p>内容反馈：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a> · <a href="/sitemap.xml">XML 地图</a></p>'
+                '<section class="%s"><h2>%s</h2><p>内容反馈：<a href="mailto:%s">%s</a></p><p><a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a> · <a href="/sitemap.xml">XML 地图</a></p>'
                 '<p class="%s">© %s %s</p></section></div></footer>'
                 % (c('foot'), c('wrap'), c('fcol'), ' '.join('<a href="%s">%s</a>' % (u, E(n)) for n, u in rs),
                    c('fcol'), E(self.s.name), email, email, c('fine'), year, E(self.s.name)))
@@ -51,9 +51,9 @@ class Theater(Skeleton):
                   intro, c('acts'), s.u_ch(s.chans[0]['slug']), E(s.chans[0]['name'])))
         rows = self.row('最新上线', '/sitemap.html', s.by_date[:8], '内容索引')
         rows += ''.join(self.row(ch['name'], s.u_ch(ch['slug']), ch['items'][:8]) for ch in s.chans)
-        qa = ''.join('<article class="%s"><h3>%s</h3><p>%s</p></article>' % (c('qa'), E(q), E(a)) for q, a in s.faq[:3])
-        guide = ('<section class="%s"><div class="%s"><h2>%s阅读与观看说明</h2><div class="%s">%s</div><p><a href="/faq/">查看全部常见问题 ›</a></p></div></section>'
-                 % (c('guide'), c('wrap'), E(s.name), c('qas'), qa))
+        qa = ''.join('<article class="%s"><h3>%s</h3><p>%s</p></article>' % (c('qa'), E(q), E(a)) for q, a in s.guide_qa)
+        guide = ('<section class="%s"><div class="%s"><h2>%s</h2><div class="%s">%s</div><p><a href="/faq/">查看全部常见问题 ›</a></p></div></section>'
+                 % (c('guide'), c('wrap'), E(s.guide_title), c('qas'), qa))
         aside = '<h2>频道</h2>%s<h2>题材</h2><ul class="%s">%s</ul>' % (self.chanlist(), c('chips'), ''.join(
             '<li><a href="%s">%s</a></li>' % (s.u_tag(g), E(g)) for g in s.genres))
         return top + '<div class="%s">%s</div>' % (c('wrap'), rows) + guide, aside
@@ -98,7 +98,7 @@ class Theater(Skeleton):
                % (c('info'), E(p['h1']), self.meta(it), c('sum'), E(it['summary']), E(it['plot_head']), body, notes,
                   self.subnav(it, lab), self.pager('上下篇', p['prev'], p['next'])))
         rel = '<section class="%s"><h2>相关推荐</h2><div class="%s">%s</div></section>' % (
-            c('more'), c('grid'), ''.join(self.poster(x) for x in p['related']))
+            c('more'), c('grid'), ''.join(self.poster(x) for x in p['related'][:6]))
         main = ('<section class="%s"><div class="%s"><div class="%s">%s</div></div></section><div class="%s %s">%s%s</div>'
                 % (c('stage'), c('wrap'), c('screen'), stage, c('wrap'), c('cols'), art, rel))
         return main, '<h2>频道</h2>' + self.chanlist()

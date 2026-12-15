@@ -18,7 +18,7 @@ class Rail(Skeleton):
                 '<div class="%s"><h2>频道</h2><ul>%s</ul></div>%s</aside>'
                 % (c('side'), c('id'), c('logo'), E(s.name), E(s.name), E(s.ct.get('theme') or ''), c('mnav'), nav, c('chlist'), chans, aside))
         foot = ('<footer class="%s"><section><h2>相关搜索</h2><ul class="%s">%s</ul></section><section><p>反馈邮箱 <a href="mailto:%s">%s</a> ·'
-                ' <a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></footer>'
+                ' <a href="/latest/">最近更新</a> · <a href="/sitemap.html">内容索引</a> · <a href="/search/">站内搜索</a> · <a href="/faq/">常见问题</a></p><p>© %s %s</p></section></footer>'
                 % (c('foot'), c('kw'), ''.join('<li><a href="%s">%s</a></li>' % (u, E(n)) for n, u in rs), email, email, year, E(s.name)))
         return '<div class="%s">%s<div class="%s"><main class="%s">%s</main>%s</div></div>' % (c('shell'), side, c('col'), c('main'), main, foot)
 
@@ -41,8 +41,8 @@ class Rail(Skeleton):
         latest = '<section class="%s"><h2>最近更新</h2>%s</section>' % (c('blk'), self.wall(s.by_date[:9]))
         chs = ''.join('<section class="%s"><h2><a href="%s">%s</a></h2>%s</section>' % (c('blk'), s.u_ch(ch['slug']), E(ch['name']), self.wall(ch['items'][:6]))
                       for ch in s.chans)
-        qa = ''.join('<dt>%s</dt><dd>%s</dd>' % (E(q), E(a)) for q, a in s.faq[:3])
-        guide = '<section class="%s"><h2>%s阅读与观看说明</h2><dl>%s</dl><p><a href="/faq/">全部常见问题</a></p></section>' % (c('blk'), E(s.name), qa)
+        qa = ''.join('<dt>%s</dt><dd>%s</dd>' % (E(q), E(a)) for q, a in s.guide_qa)
+        guide = '<section class="%s"><h2>%s</h2><dl>%s</dl><p><a href="/faq/">全部常见问题</a></p></section>' % (c('blk'), E(s.guide_title), qa)
         return top + latest + chs + guide, ''
 
     def listing(self, p):
@@ -70,7 +70,7 @@ class Rail(Skeleton):
                % (c('doc'), c('player'), media, E(p['h1']), c('spec'), s.u_ch(it['cslug']), E(it['channel']), self.date(it['published']),
                   '<dt>时长</dt><dd>%s</dd>' % self.mins(it['dur']) if it.get('dur') else '', c('kw'), tags, c('lead'), E(it['summary']),
                   subs, E(it['plot_head']), body, notes, pn))
-        rel = '<section class="%s"><h2>相关推荐</h2>%s</section>' % (c('blk'), self.wall(p['related']))
+        rel = '<section class="%s"><h2>相关推荐</h2>%s</section>' % (c('blk'), self.wall(p['related'][:6]))
         return art + rel, ''
 
     def page_sub(self, p):

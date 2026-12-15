@@ -14,6 +14,16 @@ from .rich_css3 import CSS_V3
 
 
 # ============================================================================ 基础件
+
+def _guide_title(tp, line):
+    if tp == 'comic':
+        return '漫画阅读说明'
+    if tp == 'drama' or '短剧' in line:
+        return '短剧观看说明'
+    if '动漫' in line or '番' in line:
+        return '追番与观看说明'
+    return '观看说明'
+
 def _L(b, k=0):
     """按模板打乱作品顺序(不同模板/不同区块看到的图序不同)"""
     items = list(b.by_date)
@@ -484,7 +494,7 @@ def index_body(b):
         elif m == 'vid':
             low.append(_sec(b, '今日短片', _vidblock(b, 63), None, 'clip', '10 秒'))
         elif m == 'about':
-            low.append('<section class="%s"><div class="%s">%s<div><h2 class="%s">%s阅读与观看说明</h2>%s</div></div></section>' % (c('rs'), c('rtxt2'), _about(b), c('rfh'), E(b.line), _faq(b)))
+            low.append('<section class="%s"><div class="%s">%s<div><h2 class="%s">%s%s</h2>%s</div></div></section>' % (c('rs'), c('rtxt2'), _about(b), c('rfh'), E(b.line), _guide_title(getattr(b, 'tp', 'video'), b.line), _faq(b)))
     if R['side'] == 'none':
         mid = '<div class="%s %s">%s</div>' % (c('mw'), c('rpn_' + R['panel']), ''.join(main))
     else:

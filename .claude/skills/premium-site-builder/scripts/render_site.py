@@ -30,11 +30,44 @@ import skins  # noqa: E402  (palettes)
 
 PALETTES = {k: dict(zip(skins.PKEYS[1:], v[1:])) for k, v in skins.PALETTES.items()}
 PAL_NAMES = {k: v[0] for k, v in skins.PALETTES.items()}
+SEARCH_BOX = ('<style>#sq{display:flex;gap:8px;max-width:560px;margin:16px 0}#sq input{flex:1;min-width:0;padding:10px 12px;font-size:16px;'
+              'border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit}#sq button{padding:10px 16px;font-size:16px;'
+              'border:1px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer}#sq-out{list-style:none;padding:0;'
+              'margin:0 0 20px;display:grid;gap:10px}#sq-out a{display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none}'
+              '#sq-out img{width:60px;height:80px;object-fit:cover;border-radius:6px;flex:none}#sq-out span{display:flex;flex-direction:column;gap:4px;min-width:0}'
+              '#sq-out small{opacity:.75}</style>'
+              '<form id="sq" role="search" action="/search/"><input id="sq-in" name="q" type="search" placeholder="输入作品名、题材或频道" '
+              'aria-label="搜索本站作品" autocomplete="off"><button type="submit">搜索</button></form><p id="sq-msg" aria-live="polite"></p><ul id="sq-out"></ul>')
+SEARCH_JS = ('var b=d.getElementById("sq");if(b){var inp=d.getElementById("sq-in"),out=d.getElementById("sq-out"),msg=d.getElementById("sq-msg"),data=null;'
+             'var esc=function(x){return String(x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",\'"\':"&quot;"}[c];});};'
+             'var run=function(){var q=(inp.value||"").replace(/^\\s+|\\s+$/g,"").toLowerCase();if(!q||!data){out.innerHTML="";msg.textContent="";return;}'
+             'var ws=q.split(/\\s+/),r=[];for(var i=0;i<data.length;i++){var x=data[i],h=(x.t+" "+x.c+" "+x.g+" "+x.s).toLowerCase(),ok=true;'
+             'for(var j=0;j<ws.length;j++){if(h.indexOf(ws[j])<0){ok=false;break;}}if(ok){r.push(x);}}'
+             'msg.textContent=r.length?"找到 "+r.length+" 部相关作品":"没有找到与“"+inp.value+"”相关的作品，可以先看看下面的热门推荐。";'
+             'var hs="";for(var k=0;k<r.length&&k<30;k++){var y=r[k];hs+=\'<li><a href="\'+esc(y.u)+\'"><img src="\'+esc(y.i)+\'" alt="" loading="lazy">\'+'
+             '\'<span><b>\'+esc(y.t)+\'</b><small>\'+esc(y.c+(y.g?" · "+y.g:""))+\'</small></span></a></li>\';}out.innerHTML=hs;};'
+             'var m=/[?&]q=([^&]*)/.exec(location.search);if(m){try{inp.value=decodeURIComponent(m[1].replace(/\\+/g," "));}catch(e){}}'
+             'var xr=new XMLHttpRequest();xr.open("GET","/search-index.json");xr.onload=function(){try{data=JSON.parse(xr.responseText);}catch(e){data=[];}run();};xr.send();'
+             'inp.addEventListener("input",run);b.addEventListener("submit",function(e){e.preventDefault();'
+             'if(history.replaceState){history.replaceState(null,"","/search/?q="+encodeURIComponent(inp.value));}run();});}')
 APP_JS = ('(function(){var d=document;var v=d.querySelectorAll("video");for(var i=0;i<v.length;i++){'
           'v[i].addEventListener("play",function(e){for(var j=0;j<v.length;j++){if(v[j]!==e.target){v[j].pause();}}});}'
-          'var a=d.querySelectorAll("a[href]");for(var k=0;k<a.length;k++){if(a[k].getAttribute("href")===location.pathname){a[k].setAttribute("aria-current","page");}}})();\n')
+          'var a=d.querySelectorAll("a[href]");for(var k=0;k<a.length;k++){if(a[k].getAttribute("href")===location.pathname){a[k].setAttribute("aria-current","page");}}'
+          + SEARCH_JS + '})();\n')
 
 
+
+
+def _replace(src, dst, tries=8):
+    """os.replace with retries: on Windows a scanner/indexer briefly holding the folder gives WinError 5."""
+    import time
+    for k in range(tries):
+        try:
+            return os.replace(src, dst)
+        except PermissionError:
+            if k == tries - 1:
+                raise
+            time.sleep(0.5 * (k + 1))
 
 def _rmtree(path):
     """rmtree that also removes read-only files/folders (Windows refuses RemoveDirectory on read-only dirs)."""
@@ -111,10 +144,26 @@ def home_title(s):
     return '%s｜%s' % (s.line, s.ct.get('theme') or s.name)
 
 
+def related_for(items, i):
+    """8 recommendations for items[i]: same channel first, then same genre, then the rest; each group rotated by the
+    work's position so that different pages recommend different works (not the same first few of every channel)."""
+    it, n = items[i], len(items)
+    ring = [items[(i + k) % n] for k in range(1, n)]
+    same = [x for x in ring if x['cslug'] == it['cslug']]
+    genre = [x for x in ring if x['cslug'] != it['cslug'] and set(x.get('genres') or []) & set(it.get('genres') or [])]
+    rest = [x for x in ring if x not in same and x not in genre]
+    out = []
+    for x in same[:3] + genre + same[3:] + rest:
+        if x not in out:
+            out.append(x)
+    return out[:8]
+
+
 def pages(s):
     L, P = s.line, []
     hero = s.hero()
-    P.append(dict(kind='home', url='/', title=home_title(s), h1=L, desc=s.ct['desc'],
+    # home H1 = the complete keyword line (e.g. 「土豪漫画 | …书架库-土豪漫画在线阅读」), same text as the operator's home title
+    P.append(dict(kind='home', url='/', title=home_title(s), h1=s.ct.get('home_title') or L, desc=s.ct['desc'],
                   image=hero['poster'] if hero else s.by_date[0]['img'],
                   video=dict(src=hero['video'], poster=hero['poster'], w=hero['w'], h=hero['h'], label=hero['label']) if hero else None,
                   ld=[{'@context': 'https://schema.org', '@type': 'WebSite', 'name': s.name, 'alternateName': L, 'url': s.abs('/'),
@@ -138,7 +187,7 @@ def pages(s):
                       date=max(x['modified'] for x in its)))
     seq = s.items
     for i, it in enumerate(seq):
-        others = [x for x in s.items if x['cslug'] == it['cslug'] and x is not it] + [x for x in s.items if x['cslug'] != it['cslug']]
+        others = related_for(s.items, i)
         prev = (seq[i - 1]['href'], seq[i - 1]['title']) if i else ('/', '首页')
         nxt = (seq[i + 1]['href'], seq[i + 1]['title']) if i + 1 < len(seq) else ('/sitemap.html', '内容索引')
         v = None
@@ -150,7 +199,7 @@ def pages(s):
         if v:
             ld.append(s.ld_video(it['title'], cut(it['summary'], 160), it['img'], v['src'], it.get('dur'), it['published']))
         P.append(dict(kind='detail', url=it['href'], title='%s｜%s' % (L, it['title']), h1='%s｜%s' % (L, it['title']),
-                      desc='%s｜%s' % (L, cut(it['summary'])), item=it, related=others[:6], prev=prev, next=nxt, video=v,
+                      desc='%s｜%s' % (L, cut(it['summary'])), item=it, related=others[:8], prev=prev, next=nxt, video=v,
                       image=it['img'], keywords=[it['title']] + it['genres'] + [it['channel'], s.fields[0]], ld=ld, date=it['modified']))
         for j, sb in enumerate(it['subs']):
             pv = (it['subs'][j - 1]['url'], it['subs'][j - 1]['label']) if j else (it['href'], '返回作品')
@@ -177,6 +226,11 @@ def pages(s):
                        'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'url': s.abs(it['href']), 'name': it['title']}
                                            for i, it in enumerate(latest)]}],
                   date=max(x['modified'] for x in latest)))
+    hot = s.by_date[:8]
+    P.append(dict(kind='tag', url='/search/', title='%s｜站内搜索' % L, h1='%s｜站内搜索' % L, noindex=True,
+                  desc='%s｜在%s站内按作品名、题材和频道搜索全部 %d 部作品。' % (L, s.name, len(s.items)),
+                  lead='没有找到想看的？先看看本站热门作品', items=hot, image=hot[0]['img'], keywords=[s.name + '搜索'] + s.keywords[:5],
+                  ld=[s.ld_crumbs([(s.name, '/'), ('站内搜索', '/search/')])], date=s.by_date[0]['modified']))
     P.append(dict(kind='index', url='/sitemap.html', title='%s｜内容索引' % L, h1='%s｜内容索引' % L,
                   desc='%s｜%s内容索引：%d 个频道、%d 个专题、%d 部作品。' % (L, s.name, len(s.chans), len(s.tags), len(s.items)),
                   lead='共 %d 部作品，按频道与专题整理。' % len(s.items), image=s.by_date[0]['img'],
@@ -253,6 +307,8 @@ def render(opt):
         raise SystemExit('成品页面命中穿帮词/不实宣称 %d 处，未出站：\n  %s' % (len(leaks), '\n  '.join(leaks[:10])))
     cn = 'style.%s.css' % hashlib.md5(css.encode()).hexdigest()[:8]
     jn = 'app.%s.js' % hashlib.md5(APP_JS.encode()).hexdigest()[:8]
+    if '/search/' in docs:
+        docs['/search/'] = docs['/search/'].replace('</h1>', '</h1>' + SEARCH_BOX, 1)
     for u, h in docs.items():
         f = tmp / unquote(fpath(u))
         f.parent.mkdir(parents=True, exist_ok=True)
@@ -261,7 +317,10 @@ def render(opt):
     (tmp / jn).write_text(APP_JS, encoding='utf-8', newline='\n')
     s.copy_media(tmp)
     (tmp / 'img' / 'logo.svg').write_text(logo_svg(s.name, PALETTES[pal]), encoding='utf-8', newline='\n')
-    urls = ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>' % (s.abs(p['url']), p.get('date') or s.today) for p in P)
+    urls = ''.join('<url><loc>%s</loc><lastmod>%s</lastmod></url>' % (s.abs(p['url']), p.get('date') or s.today) for p in P if not p.get('noindex'))
+    idx = [dict(t=it['title'], u=it['href'], i=it['img'], c=it['channel'], g=' '.join(it.get('genres') or []),
+                s=(it.get('summary') or '')[:60]) for it in s.by_date]
+    (tmp / 'search-index.json').write_text(json.dumps(idx, ensure_ascii=False, separators=(',', ':')), encoding='utf-8', newline='\n')
     (tmp / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">%s</urlset>\n' % urls,
                                      encoding='utf-8', newline='\n')
     bots = ['GPTBot', 'ClaudeBot', 'CCBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended']
@@ -272,11 +331,11 @@ def render(opt):
         old = out.with_name(out.name + '.old')
         if old.exists():
             _rmtree(old)
-        os.replace(out, old)
-        os.replace(tmp, out)
+        _replace(out, old)
+        _replace(tmp, out)
         _rmtree(old)
     else:
-        os.replace(tmp, out)
+        _replace(tmp, out)
     s.save_ledger()
     if reg_p and changed:
         reg_p.parent.mkdir(parents=True, exist_ok=True)

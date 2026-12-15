@@ -130,7 +130,10 @@ for u, path in pages.items():
     k = kind(u)
     detail_links = set(h for h in p.hrefs if re.fullmatch(r'/(video|comic|drama)/[^/]+/', h))
     if u == '/':
-        if '阅读与观看说明' not in ''.join(p.h2): errs.append('首页缺少阅读与观看说明')
+        h2s = ''.join(p.h2)
+        want = '漫画阅读说明' if a.type == 'comic' else '观看说明'  # 观看说明 / 追番与观看说明 / 短剧观看说明
+        if want not in h2s: errs.append('首页缺少%s（按品类：观看说明 / 追番与观看说明 / 短剧观看说明 / 漫画阅读说明）' % want)
+        if '阅读与观看说明' in h2s: errs.append('首页仍是通用的「阅读与观看说明」，应按品类改写')
         for cu in K.get('channel', []):
             if cu not in p.hrefs: errs.append('首页没有链接到 %s' % cu)
     if k == 'channel' and len(detail_links) < a.min_per_channel: errs.append('%s 频道内容 %d < %d' % (u, len(detail_links), a.min_per_channel))
@@ -147,7 +150,8 @@ for f in fields:
     if ('/tag/%s/' % f) not in pages: errs.append('原行字段「%s」没有标签页' % f)
 sm = unquote(open(os.path.join(site, 'sitemap.xml'), encoding='utf-8').read()) if os.path.exists(os.path.join(site, 'sitemap.xml')) else ''
 for u in pages:
-    if u != '/' and ('%s</loc>' % u) not in sm: errs.append('sitemap.xml 缺少 ' + u)
+    if u != '/' and ('%s</loc>' % u) not in sm and 'name="robots" content="noindex' not in open(pages[u], encoding='utf-8').read():
+        errs.append('sitemap.xml 缺少 ' + u)
 rb = open(os.path.join(site, 'robots.txt'), encoding='utf-8').read() if os.path.exists(os.path.join(site, 'robots.txt')) else ''
 if 'Sitemap:' not in rb: errs.append('robots.txt 缺少 Sitemap')
 print('\n'.join(info))
