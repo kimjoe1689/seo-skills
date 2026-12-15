@@ -69,6 +69,10 @@ def preflight(x):
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
     if r.returncode != 0:
         return '门禁未过: ' + ' | '.join(l for l in r.stdout.splitlines() if l.startswith(' -'))[:300]
+    r = subprocess.run([sys.executable, str(HERE / 'seo_gate.py'), '--site', str(b), '--host', x['domain']],
+                       capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if r.returncode != 0:
+        return 'SEO/文案门禁未过: ' + ' | '.join(l.strip() for l in r.stdout.splitlines() if l.startswith(' -'))[:300]
     normalize(b)
     errs, _ = stage_check.check(str(b))
     if errs:
@@ -80,15 +84,17 @@ def site_dir(x):
     return x['root'] if x['prefix'] in ('www', '@') else x['domain']
 
 
-def build_package(ok):
+def build_package(ok, acme_env=None):
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode='w:gz') as t:
-        def add_bytes(name, data):
+        def add_bytes(name, data, mode=0o644):
             ti = tarfile.TarInfo(name)
             ti.size = len(data)
             ti.mtime = int(time.time())
-            ti.mode = 0o644
+            ti.mode = mode
             t.addfile(ti, io.BytesIO(data))
+        if acme_env:  # DNS API credentials for DNS-01: 0600 in the package, deleted by atomic_deploy.sh on exit
+            add_bytes('acme_dns.env', norm_path(acme_env).read_bytes(), 0o600)
         lines = []
         for x in ok:
             host, d = x['domain'], site_dir(x)
@@ -114,6 +120,10 @@ def main():
     ap.add_argument('--wait', type=int, default=300)
     ap.add_argument('--keep', type=int, default=3)
     ap.add_argument('--skip-verify', action='store_true')
+    ap.add_argument('--acme-dns', help='DNS-01 验证用的 acme.sh DNS 插件，如 dns_ali / dns_cf / dns_dp（默认 HTTP-01 webroot）')
+    ap.add_argument('--acme-env', help='DNS API 凭据文件（KEY=VALUE 每行一个，如 Ali_Key=…），只随包上传、用完即删，不打印')
+    ap.add_argument('--acme-email', help='Let\'s Encrypt 账户邮箱（可选）')
+    ap.add_argument('--cert-min-days', type=int, default=7, help='证书剩余有效期少于这个天数就重新签发')
     opt = ap.parse_args()
 
     bdir, plan = plan_sites(opt)
@@ -139,16 +149,26 @@ def main():
     cfg = load_config()
     ts = time.strftime('%Y%m%d_%H%M%S')
     pkg = '/tmp/seo_atomic_%s' % ts
-    data = build_package(ok)
+    acme = cfg.get('acme') or {}
+    acme_dns = opt.acme_dns or acme.get('dns')
+    acme_env = opt.acme_env or acme.get('env_file')
+    if acme_dns and not re.fullmatch(r'dns_[a-z0-9_]+', acme_dns):
+        sys.exit('--acme-dns 应是 acme.sh 的 DNS 插件名，例如 dns_ali')
+    data = build_package(ok, acme_env if acme_dns else None)
     print('上传包 %.1f MB …' % (len(data) / 1e6))
     r = subprocess.run(ssh_cmd(cfg) + ['mkdir -p %s && tar -xzf - -C %s' % (pkg, pkg)], input=data, capture_output=True)
     if r.returncode != 0:
         sys.exit('上传失败，服务器未改动: %s' % r.stderr.decode('utf-8', 'replace')[:300])
-    env = 'KEEP=%d WAIT=%d RELOAD=%d' % (opt.keep, opt.wait, 0 if opt.no_reload else 1)
+    env = 'KEEP=%d WAIT=%d RELOAD=%d CERT_MIN_DAYS=%d' % (opt.keep, opt.wait, 0 if opt.no_reload else 1, opt.cert_min_days)
+    if acme_dns:
+        env += ' ACME_DNS=%s' % acme_dns
+    email = opt.acme_email or acme.get('email')
+    if email and re.fullmatch(r'[\w.+-]+@[\w-]+(\.[\w-]+)+', email):
+        env += ' ACME_EMAIL=%s' % email
     site_root = (cfg.get('server') or {}).get('site_root')
     if site_root:
         env += ' WWW=%s' % site_root
-    cmd = 'cd %s && %s bash atomic_deploy.sh %s; rc=$?; rm -rf %s/sites; exit $rc' % (pkg, env, pkg, pkg)
+    cmd = 'cd %s && %s bash atomic_deploy.sh %s; rc=$?; rm -rf %s/sites %s/acme_dns.env; exit $rc' % (pkg, env, pkg, pkg, pkg)
     r = subprocess.run(ssh_cmd(cfg) + [cmd], capture_output=True, timeout=3600)
     out = r.stdout.decode('utf-8', 'replace')
     results = {}

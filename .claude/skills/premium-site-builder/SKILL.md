@@ -1,6 +1,6 @@
 ---
 name: premium-site-builder
-description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关键词原行取词、套用独立模板、写原创内容、首页皮肤组合（8 骨架×10 配色×细节变体）、首屏视频与封面跨站不重复、多 C 段 IP 分配、门禁验收，经授权后原子发布到宝塔/nginx 服务器（高并发 vhost 模板、nginx -t 失败自动回滚、上线异常自动回滚）并闭环验收（含 Range、死链、压测）。用户说"建站/精品建站/按词库建站/开新批/做样例/部署第N批/返工/换图/换皮肤/分配IP"时使用。已上线站的内容更新、推送、接 CF、体检分别用 site-content-update、site-push-bing、site-cloudflare、site-audit。
+description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关键词原行取词、写原创内容、6 套完全独立的整站 DOM/CSS 骨架×10 配色（render_site）、穿帮词黑名单拦截、独立 FAQ 页与 VideoObject 真实时长、正式 Let's Encrypt 证书与 301 规范域、首屏视频与封面跨站不重复、多 C 段 IP 分配、门禁验收，经授权后原子发布到宝塔/nginx 服务器（高并发 vhost 模板、nginx -t 失败自动回滚、上线异常自动回滚）并闭环验收（含 Range、死链、压测）。用户说"建站/精品建站/按词库建站/开新批/做样例/部署第N批/返工/换图/换皮肤/分配IP"时使用。已上线站的内容更新、推送、接 CF、体检分别用 site-content-update、site-push-bing、site-cloudflare、site-audit。
 ---
 
 # 精品级静态站建站（Claude Code 入口）
@@ -14,6 +14,9 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 
 | 脚本 | 作用 |
 |---|---|
+| `render_site.py` + `sitekit/` | **新建站渲染器（推荐）**：6 套整站独立骨架（每套独立 DOM + 独立 CSS 文件），文案黑名单、FAQ 题库、发布台账日期、题材标签与长尾词、VideoObject 时长，一次生成整站 |
+| `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单、邮箱、/faq/ FAQPage、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置 |
+| `layout_check.py` + `layout_check.mjs` | 无头浏览器版面验收（本机 Chrome + Node，零依赖）：PC 1440×900 / 手机 390×844，播放器 ≥640、16:9、控制条无遮挡、零重叠、零 JS 报错 |
 | `ip_pool.py` | 探测服务器已用 IP，多 C 段轮询打散分配独立 IP，输出 DNS 记录 |
 | `media_manifest.py` | 首屏视频/封面强制校验 + 跨站不重复分配（`media_manifest.json`） |
 | `apply_skin.py` + `skins.py` | 首页皮肤组合引擎，分配记录在 `skin_registry.json` |
@@ -42,13 +45,17 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 & $PY $S\media_manifest.py allocate --pool D:\素材池\batchNN --manifest 建站批量\media_manifest.json --plan 建站批量\batch_NN\plan.json
 # 3. 皮肤：整批预分配（幂等）
 & $PY $S\apply_skin.py assign --plan 建站批量\batch_NN\plan.json --registry 建站批量\skin_registry.json
-# 4. 每站：build_site → fix_h1 → apply_skin apply → check_site（0 错误）→ normalize_text
-& $PY $S\apply_skin.py apply --build <站>\build --content <站>\content.json --type drama --site-key <key> --manifest 建站批量\media_manifest.json --registry 建站批量\skin_registry.json
-& $PY $S\normalize_text.py <站>\build
+# 4. 每站：render_site（整站渲染，骨架/配色自动分配）→ check_site → seo_gate → layout_check，三项 0 错误
+& $PY $S\render_site.py --content <站>\content.json --assets <站>\assets --type drama --out <站>\build --site-key <key> --registry 建站批量\site_registry.json --manifest 建站批量\media_manifest.json --release 3
+& $PY skill\premium-site-builder\scripts\check_site.py --site <站>\build --line "<原行>" --type drama
+& $PY $S\seo_gate.py --site <站>\build --host www.<根域>
+& $PY $S\layout_check.py --site <站>\build
+#    （旧链路 build_site → apply_skin 仍可用，但它的页脚邮箱、首页 FAQ 不符合第 8 节，seo_gate 会拦下，不能再发布）
 # 5. 截图抽检（qa_shots.py）→ 发布预演（本地门禁+自检+vhost 检查，不连服务器）
 & $PY $S\deploy_atomic.py --batch NN
-# 6. 操作员明确说"部署"后：原子发布，结束时自动调用 verify_live（服务器端）
+# 6. 操作员明确说"部署"后：原子发布（缺证书先签 Let's Encrypt），结束时自动调用 verify_live（服务器端）
 & $PY $S\deploy_atomic.py --batch NN --apply
+#    解析还没指过来、HTTP-01 过不了时用 DNS-01：--acme-dns dns_ali --acme-env D:\密钥\ali.env
 # 7. 需要时单独复验/压测（--reload 只在授权部署时加）
 & $PY $S\verify_live.py --batch NN --links 40 --load 200
 ```
@@ -90,4 +97,34 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 - **原子切换**：站点先在服务器暂存目录复检（文件清单与本机一致、无死链、媒体 > 0），再用 `renameat2(RENAME_EXCHANGE)` 一次系统调用交换目录，访客只会看到旧版或新版。服务器上独有的文件（`.well-known`、IndexNow key、`BingSiteAuth.xml`、`.user.ini`）自动带到新版。旧版本保留在 `/www/wwwroot/.seo_releases/<目录>/`，默认留最近 3 份（按版本名清理，刚退役的回滚目标始终保留）。
 - **一次重载 + 自动回滚**：全部站切换后只发一次 HUP，并等旧 worker 全部退出（大内存 nginx 可能要几分钟，`--wait` 默认 300 秒），避免旧配置答复检查。随后每站首页必须 200，否则自动换回上一版目录和配置并再 HUP 一次。每站结果为 `OK / FAIL / SKIP / ROLLBACK`，写入 `atomic_deploy_<时间>.json`。
 - 不要在服务器上导出名为 `NGINX` 的环境变量：nginx 会把它当作继承的监听 socket，启动或重载会出错；脚本里用 `NGINX_BIN`。
-- 验证记录：WSL 内真实 nginx 1.24 端到端 40 项（持续请求下换版 0 失败、坏 vhost 只回滚本站、上线 503 自动回滚、基线配置坏则不动、缺证书跳过、Range 206、gzip、缓存头、限流 429 无 5xx、300 并发压测 0 个 5xx）。
+- 上线验收（每站，TLS 校验开启、不加 -k）：`https://www.<根域>/` 200；`http://<根域>`、`http://www.<根域>`、`https://<根域>` 各自**一跳 301** 到 `https://www.<根域>/` 并保留路径；任何一项不过就自动回滚该站。
+- 验证记录：WSL 内真实 nginx 1.24 端到端 50 项（持续请求下换版 0 失败、坏 vhost 只回滚本站、上线 503 自动回滚、根域 302 自动回滚、基线配置坏则不动、缺证书跳过、自签名/7 天内过期证书拒收、三条 301 一跳、ACME 路径 80 端口可达、Range 206、gzip、缓存头、限流 429 无 5xx、300 并发压测 0 个 5xx、verify_live 证书链/内容全项）。
+
+## 6. 正式 HTTPS（只用 Let's Encrypt，严禁自签名）
+- 规范主机固定 `https://www.<根域>`（ai./mh. 等前缀站就是 `https://<主机>`）。canonical、og:url、sitemap.xml、robots.txt 的 Sitemap 全部用它，`seo_gate` 和 `verify_live` 都逐项比对。
+- 证书判定（`atomic_deploy.sh has_cert`）：叶子证书 issuer ≠ subject（非自签名）、`openssl verify` 能链到系统受信 CA、私钥与证书匹配、SAN 同时含 `www.<根域>` 和 `<根域>`、剩余有效期 > `--cert-min-days`（默认 7 天）。任一不满足就重新签发；签不下来该站 SKIP，一个文件都不动。
+- 签发：acme.sh `--server letsencrypt`，默认 HTTP-01 webroot（80 端口 vhost 不绑 IP，`/.well-known/acme-challenge/` 在 301 之前单独放行，多 IP、多 C 段都能过验证）；`--acme-dns dns_xx --acme-env 凭据文件` 走 DNS-01，凭据文件以 0600 随包上传，脚本退出即删除，不进日志。`--install-cert` 带 `--reloadcmd "nginx -t && nginx -s reload"`，到期自动续签后安全重载。没有 acme.sh 时，只有配置了 `CERTBOT_EMAIL` 才用 certbot。
+- 本 skill 的任何脚本都不生成自签名证书（e2e 第 13 项静态扫描保证）。`verify_live.py` 默认开启完整证书校验（等同 curl 不加 -k），并报告签发机构与剩余天数；`--insecure` 只给本地测试，而且会被记为不通过。
+
+## 7. 内容文案：穿帮词拦截、自然文案、FAQ、真实日期
+- **黑名单**（`sitekit/copy.py`）：生图提示词和自检话术（「是一张人物封面」「成年女性」「画面上没有字幕/台标/水印」「另外三张不是同一张脸」、prompt/8k/seed 等）、写作指令残留（「需要写清楚」「避免空泛口号」「测试导览」「待运营者替换」等）、AI 助手口吻；以及不实宣称（正版、官方授权、院线原片、全网首发…）。`render_site.py` 在读 content.json 时和生成后各扫一次，`seo_gate.py` 再扫一次成品（正文、标题、meta、alt、JSON-LD），命中即报错、不发布。
+- **作品页**：剧情简介 + 看点 + 画质与播放（漫画为阅读说明）三段，按站点定位（影院/剧集/短剧/动漫/vlog）和题材，从多组句式里按作品种子选取，同站作品之间不重复；时长、分辨率取自真实文件。
+- **FAQ**：第一条固定是如实的“内容形式”说明（虚构/原创短片，不是院线原片）；其余从 找内容/设备/画质/更新/续看/反馈 题库里每站抽 4–6 条，带站名、频道、题材、集数改写，合计 5–7 条。只放在独立 `/faq/` 页（FAQPage JSON-LD 与可见问答逐字一致），首页只放 3 条摘要链接过去。
+- **日期不造假**：不回填过去的日期。`publish_ledger.json` 记录每个作品第一次真正发布的日期，内容变了才更新 dateModified；`--release N` 每次只放出 N 个新作品（首发保底每频道 4 个），按真实节奏发布，日期自然分散；sitemap lastmod 与台账一致，禁止未来日期。
+
+## 8. 6 套独立骨架与版面红线
+| 骨架 | 结构 |
+|---|---|
+| theater | 宽屏顶部影院流：顶栏 + 全宽黑色放映区（16:9 最宽 1100px）+ 横向海报带；作品页播放器在上、信息与相关推荐两栏在下 |
+| rail | 左侧固定边栏 + 瀑布流：250px 粘性侧栏放 Logo/主导航/频道，主区 CSS 多列瀑布流；手机端侧栏变普通流的换行胶囊 |
+| journal | 浅色杂志非对称分栏：衬线刊头 + 细线导航，主文 + 300px 侧栏；作品页 820px 文章栏内嵌播放器 |
+| ledger | 暗黑网格多列影单：搜索框页头 + 页签导航，编号行式影单三列；作品页 2/3 播放器 + 1/3 信息表 |
+| marquee | 顶部通栏 Hero + 4 列紧凑网格：通栏视频，文字在视频**下方**（不叠在画面上）；作品页播放器整宽 |
+| folio | 极简竖版画廊流：居中 760px 单栏，3:4 竖版双列画廊；作品页播放器与栏同宽 |
+- 每套骨架是独立的 Python 模块 + 独立 CSS 文件，class 名按 域名+皮肤 哈希；`<skeleton>-<palette>-r<圆角>` 整库不重复、相邻站骨架和配色都不同（`render_site.py list` 查看）。
+- 红线（`layout_check.py` 在真实 Chrome 中断言，`seo_gate.py` 做静态部分）：PC 作品页播放器在 `<main>` 内、渲染宽度 ≥ 640px、16:9；播放器底部控制条上方不能有任何元素（不允许斜切、负 margin 叠层）；文字不压图片/视频，卡片不重叠，页面无横向溢出；手机导航和标签用普通流 + flex-wrap；手机底部不许有 fixed/sticky 悬浮气泡；同源零 JS 异常、零 console.error。
+
+## 9. SEO 细节
+- 页脚邮箱固定 `contact@<根域>`（不带 www）。
+- 作品页/分集页 `VideoObject` 含 `duration`（ISO 8601，如 `PT10S`），用 ffprobe 读真实 mp4，没装 ffprobe 时解析 mp4 的 mvhd；`seo_gate` 再用文件实测核对（误差 ≤ 1 秒）。
+- 每站 3–5 个题材标签（每个 ≥ 4 部作品才建专题页），meta keywords 由 站名 + 定位 + 题材长尾词组成。长尾词是按模板拼的，搜索量需另用百度指数/站长工具核实。

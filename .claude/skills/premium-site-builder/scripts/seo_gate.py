@@ -1,0 +1,246 @@
+# -*- coding: utf-8 -*-
+"""发布前 SEO / 文案门禁（静态，读 build 目录；在 check_site.py 之后跑，任一错误即阻断发布）。
+
+用法: python seo_gate.py --site <build> --host www.xx.cn [--root xx.cn] [--today 2026-12-15] [--json out.json]
+
+检查:
+  1. 穿帮词黑名单：页面可见文字、title/meta、alt、JSON-LD 全部扫描（生图提示词、自检话术、写作指令、正版/官方等不实宣称）
+  2. 邮箱：只允许 contact@<主域名>，出现 contact@www. 或其他域名即报错
+  3. /faq/：存在、有 FAQPage JSON-LD、每条问答都能在页面可见文字里找到、5–7 条
+  4. VideoObject：有 <video> 的作品/分集页必须有 VideoObject，duration 为 ISO 8601 且与 mp4 真实时长相差 ≤1 秒，contentUrl 文件存在
+  5. 标签：题材专题 ≥3 个（不含原行字段），不能只剩「人像」之类泛词
+  6. 关键词：首页 meta keywords ≥5 个、每个 ≤24 字、不能是泛词
+  7. 规范域：canonical / og:url / sitemap.xml / robots.txt Sitemap 全部是 https://<host>/
+  8. 日期：页面、JSON-LD、sitemap 里没有未来日期
+  9. 播放器位置：<video> 不得放在 <aside> 里；所有 <video> 带 poster/controls/playsinline/preload=metadata
+"""
+import argparse
+import datetime as _dt
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import unquote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sitekit import copy as C  # noqa: E402
+from sitekit.model import root_domain  # noqa: E402
+
+ISO = re.compile(r'^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?$')
+DATE = re.compile(r'\b(20\d\d-\d\d-\d\d)\b')
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        HTMLParser.__init__(self, convert_charrefs=True)
+        self.text, self.alts, self.metas, self.ld, self.videos = [], [], {}, [], []
+        self.stack, self.skip, self.canon, self.in_ld, self.buf = [], 0, '', False, ''
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag not in ('img', 'meta', 'link', 'source', 'input', 'br', 'hr'):
+            self.stack.append(tag)
+        if tag == 'script':
+            self.skip += 1
+            self.in_ld = a.get('type') == 'application/ld+json'
+            self.buf = ''
+        if tag == 'style':
+            self.skip += 1
+        if tag == 'img':
+            self.alts.append(a.get('alt') or '')
+        if tag == 'meta' and (a.get('name') or a.get('property')):
+            self.metas[a.get('name') or a.get('property')] = a.get('content') or ''
+        if tag == 'link' and a.get('rel') == 'canonical':
+            self.canon = a.get('href') or ''
+        if tag == 'video':
+            self.videos.append((a, 'aside' in self.stack))
+
+    def handle_endtag(self, tag):
+        if tag in ('script', 'style'):
+            self.skip = max(0, self.skip - 1)
+            if tag == 'script' and self.in_ld:
+                self.ld.append(self.buf)
+                self.in_ld = False
+        while self.stack:
+            t = self.stack.pop()
+            if t == tag:
+                break
+
+    def handle_data(self, d):
+        if self.skip:
+            if self.in_ld:
+                self.buf += d
+            return
+        self.text.append(d)
+
+    @property
+    def visible(self):
+        return ' '.join(' '.join(self.text).split())
+
+
+def ld_objs(p, errs, url):
+    out = []
+    for raw in p.ld:
+        try:
+            o = json.loads(raw)
+        except ValueError as e:
+            errs.append('%s JSON-LD 不是合法 JSON: %s' % (url, e))
+            continue
+        out.extend(o if isinstance(o, list) else [o])
+    return out
+
+
+def iso_sec(d):
+    m = ISO.match(d or '')
+    if not m or not any(m.groups()):
+        return None
+    h, mi, s = m.groups()
+    return int(h or 0) * 3600 + int(mi or 0) * 60 + float(s or 0)
+
+
+def check(site, host, root=None, today=None):
+    site = Path(site)
+    root = root or root_domain(host)
+    today = today or _dt.date.today().isoformat()
+    errs, info = [], {}
+    pages = {}
+    for f in site.rglob('*.html'):
+        rel = f.relative_to(site).as_posix()
+        url = '/' + (rel[:-len('index.html')] if rel.endswith('index.html') else rel)
+        pages[unquote(url)] = f
+    base = 'https://%s' % host
+    import media_manifest
+    vids, faq_ok, tag_pages = 0, False, []
+    for url, f in sorted(pages.items()):
+        raw = f.read_text(encoding='utf-8')
+        p = Page()
+        p.feed(raw)
+        p.close()
+        blob = ' '.join([p.visible, ' '.join(p.alts), ' '.join(p.metas.values())] + p.ld)
+        for w, ctx in C.scan(blob):
+            errs.append('%s 穿帮/违规文案「%s」: …%s…' % (url, w, ctx))
+        for m in re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', raw):
+            if m.lower() != 'contact@' + root:
+                errs.append('%s 邮箱 %s 不规范（应为 contact@%s）' % (url, m, root))
+        if p.canon != base + url and unquote(p.canon) != base + url:
+            errs.append('%s canonical %s ≠ %s' % (url, p.canon, base + url))
+        if p.metas.get('og:url') and unquote(p.metas['og:url']) != base + url:
+            errs.append('%s og:url 与规范地址不一致' % url)
+        objs = ld_objs(p, errs, url)
+        for o in objs:
+            for d in DATE.findall(json.dumps(o, ensure_ascii=False)):
+                if d > today:
+                    errs.append('%s JSON-LD 出现未来日期 %s' % (url, d))
+        for d in re.findall(r'datetime="(20\d\d-\d\d-\d\d)', raw):
+            if d > today:
+                errs.append('%s 页面出现未来日期 %s' % (url, d))
+        for a, in_aside in p.videos:
+            if in_aside:
+                errs.append('%s 播放器放在了侧栏 <aside> 里' % url)
+            miss = [k for k in ('poster', 'controls', 'playsinline') if k not in a] + ([] if a.get('preload') == 'metadata' else ['preload=metadata'])
+            if miss:
+                errs.append('%s <video> 缺少 %s' % (url, ','.join(miss)))
+        kind = 'home' if url == '/' else 'faq' if url == '/faq/' else 'tag' if url.startswith('/tag/') else \
+            'detail' if re.fullmatch(r'/(video|drama|comic)/[^/]+/', url) else 'sub' if ('/episode/' in url or '/chapter/' in url) else 'other'
+        if kind == 'tag':
+            tag_pages.append(url[5:-1])
+        if kind in ('detail', 'sub') and p.videos:
+            vo = [o for o in objs if o.get('@type') == 'VideoObject']
+            if not vo:
+                errs.append('%s 有视频但没有 VideoObject' % url)
+            for o in vo:
+                vids += 1
+                sec = iso_sec(o.get('duration'))
+                if not sec:
+                    errs.append('%s VideoObject.duration 缺失或不是 ISO 8601（%s）' % (url, o.get('duration')))
+                cu = o.get('contentUrl', '')
+                if not cu.startswith(base + '/'):
+                    errs.append('%s VideoObject.contentUrl 不在规范域 %s' % (url, cu))
+                    continue
+                mf = site / unquote(cu[len(base) + 1:])
+                if not mf.is_file():
+                    errs.append('%s VideoObject.contentUrl 文件不存在 %s' % (url, cu))
+                elif sec:
+                    real = media_manifest.mp4_info(mf)['duration']
+                    if real and abs(real - sec) > 1:
+                        errs.append('%s VideoObject.duration %s 与视频真实时长 %.1fs 不符' % (url, o['duration'], real))
+                for k in ('name', 'thumbnailUrl', 'uploadDate'):
+                    if not o.get(k):
+                        errs.append('%s VideoObject 缺少 %s' % (url, k))
+        if kind == 'faq':
+            fq = [o for o in objs if o.get('@type') == 'FAQPage']
+            if not fq:
+                errs.append('/faq/ 没有 FAQPage 结构化数据')
+            else:
+                qs = fq[0].get('mainEntity') or []
+                if not 5 <= len(qs) <= 7:
+                    errs.append('/faq/ 问答 %d 条（应 5–7 条）' % len(qs))
+                vis = p.visible
+                for q in qs:
+                    if q.get('name') not in vis or (q.get('acceptedAnswer') or {}).get('text') not in vis:
+                        errs.append('/faq/ 结构化问答与页面可见内容不一致: %s' % q.get('name'))
+                faq_ok = True
+                info['faq'] = len(qs)
+        if kind == 'home':
+            kws = [k.strip() for k in p.metas.get('keywords', '').split(',') if k.strip()]
+            info['keywords'] = kws
+            if len(kws) < 5:
+                errs.append('首页 meta keywords 只有 %d 个' % len(kws))
+            for k in kws:
+                if k in C.GENERIC_TAGS or len(k) > 24:
+                    errs.append('首页关键词「%s」是泛词或过长' % k)
+            if any(o.get('@type') == 'FAQPage' for o in objs):
+                errs.append('首页不应重复放 FAQPage（只放在 /faq/）')
+    if '/faq/' not in pages:
+        errs.append('缺少独立 /faq/ 页')
+    fields = set()
+    home = pages.get('/')
+    if home:
+        t = re.search(r'<title>(.*?)</title>', home.read_text(encoding='utf-8'), re.S)
+        line = (t.group(1).split('｜')[0] if t else '')
+        fields = {x.strip() for x in re.split(r'[|,，]', line) if x.strip()}
+    genre_tags = [t for t in tag_pages if t not in fields and t not in C.GENERIC_TAGS]
+    info['tags'] = tag_pages
+    if len(genre_tags) < 3:
+        errs.append('题材专题只有 %d 个（%s），至少 3 个' % (len(genre_tags), '、'.join(genre_tags) or '无'))
+    for t in tag_pages:
+        if t in C.GENERIC_TAGS:
+            errs.append('出现泛词标签页 /tag/%s/' % t)
+    sm = site / 'sitemap.xml'
+    if sm.exists():
+        x = sm.read_text(encoding='utf-8')
+        for loc in re.findall(r'<loc>(.*?)</loc>', x):
+            if not loc.startswith(base + '/'):
+                errs.append('sitemap.xml 地址不在规范域: %s' % loc)
+        for d in re.findall(r'<lastmod>(.*?)</lastmod>', x):
+            if d[:10] > today:
+                errs.append('sitemap.xml 出现未来日期 %s' % d)
+    rb = site / 'robots.txt'
+    if rb.exists() and ('Sitemap: %s/sitemap.xml' % base) not in rb.read_text(encoding='utf-8'):
+        errs.append('robots.txt 的 Sitemap 不是 %s/sitemap.xml' % base)
+    info.update(pages=len(pages), videos=vids, faq_page=faq_ok, genre_tags=genre_tags)
+    return errs, info
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--site', required=True)
+    ap.add_argument('--host', required=True)
+    ap.add_argument('--root')
+    ap.add_argument('--today')
+    ap.add_argument('--json')
+    a = ap.parse_args()
+    errs, info = check(a.site, a.host.lower(), a.root, a.today)
+    print('页面 %d | VideoObject %d | FAQ %s 条 | 题材专题 %s | 首页关键词 %d 个'
+          % (info['pages'], info['videos'], info.get('faq', 0), '、'.join(info['genre_tags']), len(info.get('keywords', []))))
+    print('错误数: %d' % len(errs))
+    for e in errs[:60]:
+        print(' -', e)
+    if a.json:
+        Path(a.json).write_text(json.dumps({'errors': errs, 'info': info}, ensure_ascii=False, indent=1), encoding='utf-8')
+    sys.exit(1 if errs else 0)
+
+
+if __name__ == '__main__':
+    main()

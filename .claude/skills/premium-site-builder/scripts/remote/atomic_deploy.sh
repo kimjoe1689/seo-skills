@@ -33,6 +33,7 @@ NOAD_LIST=${NOAD_LIST:-/root/no_ad_1000.txt}
 CHECK_HTTP=${CHECK_HTTP:-1}
 TS=$(date +%Y%m%d_%H%M%S)
 BK=$PKG/bak; mkdir -p "$BK"
+trap 'rm -f "$PKG/acme_dns.env"' EXIT  # DNS API credentials never outlive the run
 REL=$WWW/.seo_releases; STG=$WWW/.seo_stage
 mkdir -p "$REL" "$STG"
 NGT_LOG=$PKG/nginx_t.log
@@ -76,14 +77,57 @@ adapt() { # conf host root
   if [ -f "$NOAD_LIST" ] && grep -qxF "$r" "$NOAD_LIST"; then sed -i 's/^\([[:space:]]*\)#NOAD# /\1/' "$f"; else sed -i '/#NOAD# /d' "$f"; fi
 }
 
+# Formal certificates only. A certificate counts as present when ALL hold:
+#   leaf is not self-signed (issuer != subject), chains to a trusted CA (system store, or $CA_FILE for tests),
+#   private key matches, SAN covers every host, valid for > CERT_MIN_DAYS more days.
+# Nothing in this skill ever generates a self-signed certificate; a failing one is re-issued via ACME.
+CERT_WHY=""
 has_cert() { # dir host [root]
-  local pem=$CERT/$1/fullchain.pem
-  [ -s "$pem" ] || return 1
-  command -v openssl >/dev/null 2>&1 || return 0
-  local san; san=$(openssl x509 -in "$pem" -noout -ext subjectAltName 2>/dev/null) || return 1
-  echo "$san" | grep -q "DNS:$2" || return 1
-  [ -z "${3:-}" ] || echo "$san" | grep -q "DNS:$3" || return 1
-  openssl x509 -in "$pem" -noout -checkend 86400 >/dev/null 2>&1
+  local pem=$CERT/$1/fullchain.pem key=$CERT/$1/privkey.pem
+  CERT_WHY="无证书"
+  [ -s "$pem" ] && [ -s "$key" ] || return 1
+  command -v openssl >/dev/null 2>&1 || { CERT_WHY="服务器缺 openssl，无法校验"; return 1; }
+  local subj iss san h
+  subj=$(openssl x509 -in "$pem" -noout -subject -nameopt RFC2253 2>/dev/null) || { CERT_WHY="证书无法解析"; return 1; }
+  iss=$(openssl x509 -in "$pem" -noout -issuer -nameopt RFC2253 2>/dev/null)
+  [ "${subj#subject=}" = "${iss#issuer=}" ] && { CERT_WHY="自签名证书"; return 1; }
+  openssl verify ${CA_FILE:+-CAfile "$CA_FILE"} -untrusted "$pem" "$pem" >/dev/null 2>&1 || { CERT_WHY="证书链不受信任"; return 1; }
+  [ "$(openssl x509 -in "$pem" -noout -pubkey 2>/dev/null | openssl sha256)" = "$(openssl pkey -in "$key" -pubout 2>/dev/null | openssl sha256)" ] \
+    || { CERT_WHY="私钥与证书不匹配"; return 1; }
+  san=$(openssl x509 -in "$pem" -noout -ext subjectAltName 2>/dev/null | tr -d ' ' | tr ',' '\n')
+  for h in "$2" ${3:+"$3"}; do echo "$san" | grep -qxF "DNS:$h" || { CERT_WHY="证书不含 $h"; return 1; }; done
+  openssl x509 -in "$pem" -noout -checkend $(( ${CERT_MIN_DAYS:-7} * 86400 )) >/dev/null 2>&1 || { CERT_WHY="证书 ${CERT_MIN_DAYS:-7} 天内过期"; return 1; }
+  CERT_WHY=""
+}
+
+issue_cert() { # pre host root dir -> 0 when a formal certificate is installed
+  local pre=$1 host=$2 root=$3 dir=$4 doms main log=$PKG/acme_$4.log
+  if [ "$pre" = www ] || [ "$pre" = @ ]; then doms="-d $host -d $root"; else doms="-d $host"; fi
+  main=$host
+  if [ -x "$ACME" ]; then
+    local mode="--webroot $WWW/$dir"
+    if [ -n "${ACME_DNS:-}" ]; then  # DNS-01: provider hook such as dns_ali / dns_cf / dns_dp, credentials from acme_dns.env
+      mode="--dns $ACME_DNS"
+      [ -n "${ACME_DNS_SLEEP:-}" ] && mode="$mode --dnssleep $ACME_DNS_SLEEP"
+    fi
+    [ -n "${ACME_EMAIL:-}" ] && $ACME --register-account -m "$ACME_EMAIL" --server letsencrypt >/dev/null 2>&1
+    (
+      if [ -n "${ACME_DNS:-}" ] && [ -f "$PKG/acme_dns.env" ]; then set -a; . "$PKG/acme_dns.env"; set +a; fi
+      $ACME --issue $doms $mode --keylength 2048 --server letsencrypt
+      rc=$?; [ $rc = 0 ] || [ $rc = 2 ] || exit $rc   # 2 = still valid, nothing to renew
+      $ACME --install-cert -d "$main" --key-file "$CERT/$dir/privkey.pem" --fullchain-file "$CERT/$dir/fullchain.pem" \
+        --reloadcmd "$NGINX_BIN -t && $NGINX_BIN -s reload"
+    ) >"$log" 2>&1
+  elif command -v certbot >/dev/null 2>&1 && [ -n "${CERTBOT_EMAIL:-}" ]; then
+    certbot certonly --webroot -w "$WWW/$dir" $doms --cert-name "$main" -m "$CERTBOT_EMAIL" --agree-tos --non-interactive \
+      --keep-until-expiring --deploy-hook "$NGINX_BIN -t && $NGINX_BIN -s reload" >"$log" 2>&1 \
+      && cp -L "/etc/letsencrypt/live/$main/fullchain.pem" "$CERT/$dir/fullchain.pem" \
+      && cp -L "/etc/letsencrypt/live/$main/privkey.pem" "$CERT/$dir/privkey.pem"
+  else
+    echo "既没有 $ACME，也没有配置 CERTBOT_EMAIL 的 certbot" >"$log"
+  fi
+  chmod 600 "$CERT/$dir/privkey.pem" 2>/dev/null
+  if [ "$pre" = www ] || [ "$pre" = @ ]; then has_cert "$dir" "$host" "$root"; else has_cert "$dir" "$host"; fi
 }
 
 exchange() { # a b -> atomically swap two paths (same filesystem)
@@ -118,8 +162,8 @@ restore_conf() { # dir
 NEED_CERT=""
 while read -r pre host root dir; do
   [ -z "${host:-}" ] && continue
-  if [ "$pre" = www ] || [ "$pre" = @ ]; then has_cert "$dir" "$host" "$root" || NEED_CERT="$NEED_CERT $pre:$host:$root:$dir"
-  else has_cert "$dir" "$host" || NEED_CERT="$NEED_CERT $pre:$host:$root:$dir"; fi
+  if [ "$pre" = www ] || [ "$pre" = @ ]; then has_cert "$dir" "$host" "$root"; else has_cert "$dir" "$host"; fi \
+    || { NEED_CERT="$NEED_CERT $pre:$host:$root:$dir"; echo "##NOTE $host 需要签发证书：$CERT_WHY"; }
 done < "$PKG/sites.txt"
 NOCERT=" "
 if [ -n "$NEED_CERT" ]; then
@@ -143,15 +187,7 @@ if [ -n "$NEED_CERT" ]; then
   fi
   for it in $NEED_CERT; do
     IFS=: read -r pre host root dir <<<"$it"
-    if [ -x "$ACME" ]; then
-      if [ "$pre" = www ] || [ "$pre" = @ ]; then doms="-d $root -d $host"; else doms="-d $host"; fi
-      $ACME --issue $doms --webroot "$WWW/$dir" --keylength 2048 --server letsencrypt >"$PKG/acme_$dir.log" 2>&1
-      main=${doms#-d }; main=${main%% *}
-      $ACME --install-cert -d "$main" --key-file "$CERT/$dir/privkey.pem" --fullchain-file "$CERT/$dir/fullchain.pem" >/dev/null 2>&1
-    fi
-    if { [ "$pre" = www ] || [ "$pre" = @ ]; } && has_cert "$dir" "$host" "$root"; then :;
-    elif [ "$pre" != www ] && [ "$pre" != @ ] && has_cert "$dir" "$host"; then :;
-    else NOCERT="$NOCERT$host "; fi
+    issue_cert "$pre" "$host" "$root" "$dir" || { NOCERT="$NOCERT$host "; echo "##NOTE $host 证书未就绪（$CERT_WHY），该站跳过"; }
   done
 fi
 
@@ -160,7 +196,7 @@ DONE=""
 while read -r pre host root dir; do
   [ -z "${host:-}" ] && continue
   case "$dir" in ""|*/*|.*) say "$host" FAIL "目录名异常: $dir"; continue;; esac
-  if [[ "$NOCERT" == *" $host "* ]]; then say "$host" SKIP "证书签发失败（见 acme_$dir.log），未改动"; continue; fi
+  if [[ "$NOCERT" == *" $host "* ]]; then say "$host" SKIP "没有正式证书（见 acme_$dir.log），未改动"; continue; fi
   SRC=$PKG/sites/$host; P=$WWW/$dir; S=$STG/$dir.$TS
   if [ ! -d "$SRC" ]; then say "$host" FAIL "包里没有站点目录"; continue; fi
   out=$($PY "$PKG/stage_check.py" "$SRC" --manifest "$PKG/manifests/$host.json" 2>&1) || { say "$host" FAIL "自检未过: $(echo "$out" | sed -n 2p)"; continue; }
@@ -222,7 +258,20 @@ reload() {
     sleep 1
   done
 }
-code() { curl -sk -m 15 -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" "https://$1/" 2>/dev/null; }
+# Origin checks run with TLS verification ON (no -k): a self-signed/untrusted/mismatched cert reads as failure.
+code() { curl -s ${CA_FILE:+--cacert "$CA_FILE"} -m 15 -o /dev/null -w '%{http_code}' --resolve "$1:443:127.0.0.1" "https://$1/" 2>/dev/null; }
+hop() { # url -> "code location" for one request, answered by this server
+  local h=${1#*://}; h=${h%%/*}; local port=80; case $1 in https:*) port=443;; esac
+  curl -s ${CA_FILE:+--cacert "$CA_FILE"} -m 15 -o /dev/null -w '%{http_code} %{redirect_url}' --resolve "$h:$port:127.0.0.1" "$1" 2>/dev/null
+}
+check_site() { # host -> prints the reason and returns 1 when the release is not acceptable
+  local h=$1 c u r list want="https://$1/"
+  c=$(code "$h"); [ "$c" = 200 ] || { echo "https://$h/ 返回 $c（已校验证书）"; return 1; }
+  if [[ $h == www.* ]]; then list="http://${h#www.}/ http://$h/ https://${h#www.}/"; else list="http://$h/"; fi
+  for u in $list; do
+    r=$(hop "$u"); [ "$r" = "301 $want" ] || { echo "$u 得到「$r」，应一跳 301 到 $want"; return 1; }
+  done
+}
 
 if [ -n "$DONE" ]; then
   reload || exit 6
@@ -234,9 +283,9 @@ if [ -n "$DONE" ]; then
   RB=0
   for it in $DONE; do
     IFS='|' read -r host dir old <<<"$it"
-    c=200
-    if [ "$CHECK_HTTP" = 1 ]; then c=$(code "$host"); fi
-    if [ "$c" = 200 ]; then say "$host" OK "release=$TS"; continue; fi
+    why=""
+    if [ "$CHECK_HTTP" = 1 ]; then why=$(check_site "$host") && why=""; fi
+    if [ -z "$why" ]; then say "$host" OK "release=$TS"; continue; fi
     P=$WWW/$dir
     if [ "$old" != "-" ] && [ -d "$old" ]; then
       if exchange "$old" "$P"; then mv "$old" "$old.failed"; else mv "$P" "$old.failed" && mv "$old" "$P"; fi
@@ -247,7 +296,7 @@ if [ -n "$DONE" ]; then
       msg="上一版目录不存在，保留新目录，只还原配置"
     fi
     restore_conf "$dir"; RB=1
-    say "$host" ROLLBACK "上线后首页 HTTP $c，$msg"
+    say "$host" ROLLBACK "上线验收未过：$why；$msg"
   done
   if [ $RB = 1 ]; then reload || exit 7; fi
 fi

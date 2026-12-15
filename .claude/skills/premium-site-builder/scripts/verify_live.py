@@ -13,6 +13,15 @@
   5. 首页引用的 JS/CSS 200；内联脚本做括号配对检查（服务器端没有浏览器，真实报错用 qa_shots 截图检查）
   6. 死链抽查：首页站内链接 + 每个被抽到页面的站内链接，最多 --links 个，全部 200
   7. --load N：对首页、一个内页、一个图片做 N 个并发请求（经 127.0.0.1，限流对本机豁免），统计 5xx/超时，必须为 0
+  8. 证书：默认开启完整 TLS 校验（证书链 + 主机名，等同 curl 不加 -k）；拒绝自签名；剩余有效期 < --cert-days 天报错
+  9. 301 链：www 组的 http://根域、http://www、https://根域 必须各自一跳 301 到 https://www.<根域>/（保留路径）；
+     其他前缀站 http:// 一跳 301 到 https://
+ 10. 规范域：首页 canonical、og:url、sitemap.xml 全部 <loc>、robots.txt 的 Sitemap 都必须是 https://<主机>/
+ 11. 内容：首页、/faq/、一个作品页做穿帮词/不实宣称黑名单扫描；邮箱只能是 contact@<根域>；
+     /faq/ 必须有 FAQPage（5–7 条，且每条问答在页面可见）；作品页有视频时 VideoObject.duration 为 ISO 8601；
+     sitemap 里专题页 /tag/ ≥ 3 个
+--insecure 仅供本地测试（跳过证书校验，同时把“证书”项记为不通过）；--cafile 指定测试 CA；
+--skip redirect,content 跳过 301 链 / 内容检查（老引擎建的站体检时用，新站发布验收不要跳）。
 服务器端先做 `nginx -t`；只有带 --reload 且语法通过时才平滑重载（向 master 进程发 HUP，
 不重复发；大内存 nginx 新 worker 起来可能要 2~5 分钟，--wait 秒内轮询首个站直到 200）。
 结果写 verify_live.json，任何一站不通过则退出码 1。
@@ -24,13 +33,22 @@ from html import unescape
 import re
 
 from _common import dump_json, load_config, norm_path, read_text, repo_root, run_remote
+from sitekit.copy import FALSE_CLAIMS_RE, LEAK_RE
+from sitekit.model import root_domain
 
 CHECK = r'''
 import http.client, json, re, socket, ssl, sys, time
 from html import unescape
 from concurrent.futures import ThreadPoolExecutor
 UA = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
-CTX = ssl.create_default_context(); CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
+CTX = ssl.create_default_context()
+def set_tls(cafile=None, insecure=False):
+    global CTX
+    CTX = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
+    if insecure:
+        CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
+ISO = re.compile(r'^PT(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?$')
+LEAK = re.compile(LEAK_P, re.I); FALSE = re.compile(FALSE_P)
 
 def req(host, path, ip, method='GET', limit=None, headers=None):
     addr, port = (ip.rsplit(':', 1)[0], int(ip.rsplit(':', 1)[1])) if ip and ':' in ip else (ip, 443)
@@ -49,10 +67,138 @@ def req(host, path, ip, method='GET', limit=None, headers=None):
             if headers is not None:
                 return r.status, body, dict((k.lower(), v) for k, v in r.getheaders())
             return r.status, body, int(cl) if cl and cl.isdigit() else None
+        except ssl.SSLCertVerificationError as e:
+            return 0, ('证书校验失败: %s' % (e.verify_message or e)).encode(), None
         except Exception as e:
             err = str(e)
             time.sleep(1)
     return 0, err.encode(), None
+
+def cert_info(host, ip):
+    addr, port = (ip.rsplit(':', 1)[0], int(ip.rsplit(':', 1)[1])) if ip and ':' in ip else (ip or host, 443)
+    try:
+        with socket.create_connection((addr, port), 15) as raw, CTX.wrap_socket(raw, server_hostname=host) as t:
+            c = t.getpeercert()
+    except ssl.SSLCertVerificationError as e:
+        return None, '证书校验失败（curl 不加 -k 会报错）: %s' % (e.verify_message or e)
+    except Exception as e:
+        return None, '无法建立 TLS 连接: %s' % e
+    if not c:
+        return None, '未校验证书（--insecure）'
+    subj, iss = dict(x[0] for x in c['subject']), dict(x[0] for x in c['issuer'])
+    days = int((ssl.cert_time_to_seconds(c['notAfter']) - time.time()) // 86400)
+    info = {'issuer': iss.get('organizationName') or iss.get('commonName'), 'days_left': days,
+            'san': [v for k, v in c.get('subjectAltName', ()) if k == 'DNS']}
+    if subj == iss:
+        return info, '自签名证书'
+    return info, None
+
+def hop(url, ip):
+    """one request without following redirects -> (status, Location)"""
+    sch, rest = url.split('://', 1)
+    host, path = (rest.split('/', 1) + [''])[:2]
+    addr = ip.rsplit(':', 1)[0] if ip else host
+    try:
+        if sch == 'https':
+            c = http.client.HTTPSConnection(host, 443, timeout=20, context=CTX)
+            c.sock = CTX.wrap_socket(socket.create_connection((addr, 443), 20), server_hostname=host)
+        else:
+            c = http.client.HTTPConnection(host, 80, timeout=20)
+            c.sock = socket.create_connection((addr, 80), 20)
+        c.request('GET', '/' + path, headers={'User-Agent': UA, 'Host': host})
+        r = c.getresponse()
+        return r.status, r.getheader('Location') or ''
+    except ssl.SSLCertVerificationError as e:
+        return 0, '证书校验失败: %s' % (e.verify_message or e)
+    except Exception as e:
+        return 0, str(e)
+
+def visible(html):
+    t = re.sub(r'<(script|style)\b.*?</\1>', ' ', html, flags=re.S | re.I)
+    return ' '.join(unescape(re.sub(r'<[^>]+>', ' ', t)).split())
+
+def ld(html):
+    out = []
+    for js in re.findall(r'<script[^>]+ld\+json[^>]*>(.*?)</script>', html, re.S):
+        try:
+            o = json.loads(js)
+        except ValueError:
+            continue
+        out.extend(o if isinstance(o, list) else [o])
+    return out
+
+def content_checks(host, root, ip, html, errs):
+    base = 'https://%s' % host
+    pages = {'/': html}
+    st, b, _ = req(host, '/faq/', ip)
+    if st != 200:
+        errs.append('/faq/ HTTP %s' % st)
+    else:
+        pages['/faq/'] = b.decode('utf-8', 'replace')
+    det = next((u for u in local_links(html, host) if re.fullmatch(r'/(video|drama|comic)/[^/]+/', u)), None)
+    if det:
+        st, b, _ = req(host, det, ip)
+        if st == 200:
+            pages[det] = b.decode('utf-8', 'replace')
+    for u, h in pages.items():
+        can = re.search(r'<link rel="canonical" href="([^"]+)"', h)
+        if not can or can.group(1).split('#')[0] != base + u:
+            errs.append('%s canonical 是 %s，应为 %s' % (u, can and can.group(1), base + u))
+        og = re.search(r'property="og:url" content="([^"]+)"', h)
+        if og and not og.group(1).startswith(base + '/'):
+            errs.append('%s og:url 不在规范域: %s' % (u, og.group(1)))
+        txt = visible(h) + ' ' + ' '.join(re.findall(r'(?:alt|content)="([^"]*)"', h))
+        for rx, what in ((LEAK, '穿帮文案'), (FALSE, '不实宣称')):
+            for m in rx.finditer(txt):
+                errs.append('%s %s「%s」: …%s…' % (u, what, m.group(0), txt[max(0, m.start() - 15):m.end() + 15]))
+        for m in set(re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', h)):
+            if m.lower() != 'contact@' + root:
+                errs.append('%s 邮箱 %s 不规范（应为 contact@%s）' % (u, m, root))
+        objs = ld(h)
+        if u == '/faq/':
+            fq = [o for o in objs if o.get('@type') == 'FAQPage']
+            if not fq:
+                errs.append('/faq/ 没有 FAQPage 结构化数据')
+            else:
+                qs = fq[0].get('mainEntity') or []
+                vis = visible(h)
+                if not 5 <= len(qs) <= 7:
+                    errs.append('/faq/ FAQPage %d 条（应 5–7 条）' % len(qs))
+                for q in qs:
+                    if q.get('name') not in vis or (q.get('acceptedAnswer') or {}).get('text') not in vis:
+                        errs.append('/faq/ 结构化问答与页面可见内容不一致: %s' % q.get('name'))
+        if u == det and '<video' in h:
+            vo = [o for o in objs if o.get('@type') == 'VideoObject']
+            if not vo:
+                errs.append('%s 有视频但没有 VideoObject' % u)
+            for o in vo:
+                if not ISO.match(o.get('duration') or '') or o.get('duration') == 'PT':
+                    errs.append('%s VideoObject.duration 缺失或不是 ISO 8601: %s' % (u, o.get('duration')))
+    st, b, _ = req(host, '/sitemap.xml', ip)
+    if st != 200:
+        errs.append('sitemap.xml HTTP %s' % st)
+    else:
+        locs = re.findall(r'<loc>(.*?)</loc>', b.decode('utf-8', 'replace'))
+        off = [l for l in locs if not l.startswith(base + '/')]
+        if off:
+            errs.append('sitemap.xml 有 %d 个地址不在规范域，例如 %s' % (len(off), off[0]))
+        tags = [l for l in locs if '/tag/' in l]
+        if len(tags) < 3:
+            errs.append('sitemap 里专题页只有 %d 个（至少 3 个）' % len(tags))
+    st, b, _ = req(host, '/robots.txt', ip)
+    if st != 200 or ('Sitemap: %s/sitemap.xml' % base) not in b.decode('utf-8', 'replace'):
+        errs.append('robots.txt 缺少 Sitemap: %s/sitemap.xml' % base)
+
+def redirect_checks(host, root, ip, errs):
+    want = 'https://%s/' % host
+    urls = ['http://%s/' % root, 'http://%s/' % host, 'https://%s/' % root] if host == 'www.' + root else ['http://%s/' % host]
+    chain = {}
+    for u in urls:
+        st, loc = hop(u + 'p301?x=1', ip)
+        chain[u] = '%s %s' % (st, loc)
+        if st != 301 or loc != want + 'p301?x=1':
+            errs.append('%s 得到 %s %s，应一跳 301 到 %s（并保留路径）' % (u, st, loc, want))
+    return chain
 
 def res_size(host, path, ip):
     st, _, cl = req(host, path, ip, 'HEAD')
@@ -91,11 +237,27 @@ def load_test(host, ip, paths, n):
 def check(s):
     host, want, ip = s['host'], s['title'], s.get('ip')
     nlinks, nload = s.get('links', 0), s.get('load', 0)
+    root = s.get('root') or host
     out = {'host': host, 'errors': [], 'resources': 0, 'links': 0}
+    if s.get('insecure'):
+        out['errors'].append('证书未校验（--insecure，仅限本地测试）')
+    else:
+        info, why = cert_info(host, ip)
+        out['cert'] = info
+        if why:
+            out['errors'].append(why)
+        elif info['days_left'] < s.get('cert_days', 14):
+            out['errors'].append('证书 %d 天后过期' % info['days_left'])
+        elif host not in info['san'] or (host == 'www.' + root and root not in info['san']):
+            out['errors'].append('证书 SAN %s 未覆盖 %s' % (info['san'], host))
+    if s.get('redirects', True):
+        out['redirects'] = redirect_checks(host, root, ip, out['errors'])
     st, body, _ = req(host, '/', ip)
     if st != 200:
-        out['errors'].append('首页 HTTP %s' % st); return out
+        out['errors'].append('首页 HTTP %s %s' % (st, body[:200].decode('utf-8', 'replace') if not st else '')); return out
     html = body.decode('utf-8', 'replace')
+    if s.get('content', True):
+        content_checks(host, root, ip, html, out['errors'])
     m = re.search(r'<title>(.*?)</title>', html, re.S)
     got = unescape(m.group(1)).strip() if m else ''
     if got != want:
@@ -156,6 +318,8 @@ def check(s):
     return out
 
 def run(sites, wait):
+    if sites:
+        set_tls(sites[0].get('cafile'), sites[0].get('insecure'))
     if wait and sites:
         t0 = time.time()
         while time.time() - t0 < wait and req(sites[0]['host'], '/', sites[0].get('ip'))[0] != 200:
@@ -163,6 +327,8 @@ def run(sites, wait):
     with ThreadPoolExecutor(8) as ex:
         return list(ex.map(check, sites))
 '''
+
+CHECK = 'LEAK_P = %r\nFALSE_P = %r\n' % (LEAK_RE.pattern, FALSE_CLAIMS_RE.pattern) + CHECK
 
 REMOTE = r'''
 set -u
@@ -208,7 +374,9 @@ def load_sites(opt):
                 sys.exit('%s 没有期望标题，也找不到本地 build/index.html' % s['host'])
             m = re.search(r'<title>(.*?)</title>', read_text(norm_path(s['build'])), re.S)
             s['title'] = unescape(m.group(1)).strip()
-    return [{'host': s['host'], 'title': s['title'], 'ip': s.get('ip'), 'links': opt.links, 'load': opt.load} for s in sites]
+    return [{'host': s['host'], 'title': s['title'], 'ip': s.get('ip'), 'links': opt.links, 'load': opt.load,
+             'root': root_domain(s['host']), 'cert_days': opt.cert_days, 'insecure': opt.insecure, 'cafile': opt.cafile,
+             'content': 'content' not in opt.skip, 'redirects': 'redirect' not in opt.skip} for s in sites]
 
 
 def main():
@@ -222,6 +390,10 @@ def main():
     ap.add_argument('--wait', type=int, default=0, help='重载后最多等待秒数')
     ap.add_argument('--links', type=int, default=30, help='每站死链抽查数量（0 关闭）')
     ap.add_argument('--load', type=int, default=0, help='每站并发压测请求数，例如 200（0 关闭）')
+    ap.add_argument('--cert-days', type=int, default=14, help='证书剩余有效期下限（天）')
+    ap.add_argument('--cafile', help='额外信任的 CA（仅测试环境）')
+    ap.add_argument('--insecure', action='store_true', help='跳过证书校验（仅本地测试；证书项记为不通过）')
+    ap.add_argument('--skip', default='', help='逗号分隔，可选 redirect,content：跳过 301 链 / 内容 SEO 检查（老站体检、单元测试用）')
     ap.add_argument('--out', default=None)
     opt = ap.parse_args()
     sites = load_sites(opt)
@@ -251,6 +423,8 @@ def main():
           % (len(results), len(results) - len(bad), len(bad), sum(r['resources'] for r in results),
              sum(r.get('links', 0) for r in results), outp))
     for r in results:
+        if r.get('cert'):
+            print('  证书 %s: %s，剩余 %s 天' % (r['host'], r['cert'].get('issuer'), r['cert'].get('days_left')))
         if r.get('load'):
             print('  压测 %s: %s' % (r['host'], r['load']))
     for r in bad:

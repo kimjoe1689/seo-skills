@@ -1,0 +1,70 @@
+*,*::before,*::after{box-sizing:border-box}
+.@body{margin:0;background:$bg;color:$fg;font:16px/1.85 "Noto Serif SC","Songti SC","SimSun",Georgia,serif}
+.@body a{color:inherit;text-decoration:none}
+.@body img,.@body video{display:block;max-width:100%}
+.@page{width:min(1180px,100% - 36px);margin:0 auto;min-width:0}
+.@mast{text-align:center;padding:26px 18px 0;border-bottom:3px double $fg;margin-bottom:28px}
+.@dateline{margin:0;font:12px/1.6 system-ui,sans-serif;color:$mu;letter-spacing:.08em}
+.@title{display:block;font-size:clamp(34px,6vw,60px);font-weight:900;letter-spacing:.04em;line-height:1.2;margin:6px 0 12px}
+.@rule ul{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 0;list-style:none;margin:0;padding:10px 0;border-top:1px solid $fg}
+.@rule li+li{border-left:1px solid $ln}
+.@rule a{display:block;padding:0 18px;font:14px/1.8 system-ui,sans-serif}
+.@rule a:hover{color:$ac}
+.@split{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:48px}
+.@main{min-width:0}
+.@aside{min-width:0;border-left:1px solid $ln;padding-left:28px}
+.@lead{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:26px;border-bottom:1px solid $ln}
+.@leadmedia{min-width:0}
+.@leadtext h1{font-size:clamp(26px,3.2vw,38px);line-height:1.25;margin:4px 0 12px}
+.@leadtext p{margin:0 0 10px;color:$mu}
+.@kick{margin:0;font:12px/1.6 system-ui,sans-serif;letter-spacing:.14em;color:$ac;text-transform:uppercase}
+.@kick a{color:$ac}
+.@vid{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;background:#000;border-radius:$r2}
+.@cover{width:100%;max-width:560px;height:auto;aspect-ratio:3/4;object-fit:cover;margin:0 auto;border-radius:$r2}
+.@sect{padding:24px 0;border-bottom:1px solid $ln}
+.@sect>h2{font-size:22px;margin:0 0 14px;font-weight:800}
+.@sect>h2 a:hover{color:$ac}
+.@sect>h3{font-size:17px;margin:14px 0 4px}
+.@sect>p{margin:0 0 8px;color:$mu}
+.@sect>p a{color:$ac}
+.@cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 30px}
+.@story{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:12px 0}
+.@big{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:12px 0 18px}
+.@thumb{display:block}
+.@timg{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border-radius:$r2}
+.@story h3,.@big h3{font-size:18px;line-height:1.4;margin:2px 0 6px}
+.@big h3{font-size:24px}
+.@story h3 a:hover,.@big h3 a:hover{color:$ac}
+.@story p,.@big p{margin:0 0 4px;font-size:14px;color:$mu}
+.@story time,.@big time{font:12px system-ui,sans-serif;color:$mu}
+.@further{margin:0 0 28px}
+.@further h2{font-size:15px;letter-spacing:.1em;border-bottom:2px solid $fg;padding-bottom:6px;margin:0 0 10px}
+.@further ol,.@further ul{list-style:none;margin:0;padding:0}
+.@further li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed $ln;font-size:15px}
+.@further span{color:$mu;font:12px system-ui,sans-serif;white-space:nowrap}
+.@further a:hover{color:$ac}
+.@phead{padding:6px 0 18px;border-bottom:1px solid $ln}
+.@phead h1{font-size:clamp(24px,3vw,34px);line-height:1.3;margin:0 0 6px}
+.@phead p{margin:0;color:$mu}
+.@art{max-width:820px}
+.@art>h1{font-size:clamp(24px,3vw,36px);line-height:1.3;margin:6px 0 10px}
+.@art>h2{font-size:21px;margin:28px 0 8px}
+.@dek{font-size:18px;color:$mu;margin:0 0 16px}
+.@fig{margin:0 0 16px}
+.@tagl{font:14px system-ui,sans-serif}
+.@tagl a{color:$ac;margin-right:10px}
+.@prose{margin:0 0 14px;text-align:justify}
+.@qa{border-bottom:1px solid $ln;padding:6px 0}
+.@qa h2{font-size:19px;margin:12px 0 4px}
+.@toc ul{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;padding:12px 0;margin:16px 0;border-top:1px solid $ln;border-bottom:1px solid $ln;font-family:system-ui,sans-serif}
+.@toc a[aria-current]{color:$ac;font-weight:700}
+.@pn{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:24px 0;font:14px system-ui,sans-serif}
+.@pn a:hover{color:$ac}
+.@reader{display:grid;gap:12px;margin:0 0 16px}
+.@pg{width:100%;height:auto}
+.@foot{margin-top:40px;border-top:3px double $fg;padding:22px 0;font:13px/1.8 system-ui,sans-serif;color:$mu}
+.@foot .@page{display:grid;grid-template-columns:2fr 1fr;gap:30px}
+.@foot h2{font-size:14px;color:$fg;margin:0 0 6px}
+.@foot a{color:$fg}
+@media(max-width:1000px){.@split{grid-template-columns:minmax(0,1fr)}.@aside{border-left:0;padding-left:0;border-top:1px solid $ln;padding-top:18px}}
+@media(max-width:700px){.@lead,.@big{grid-template-columns:minmax(0,1fr)}.@cols{grid-template-columns:minmax(0,1fr)}.@story{grid-template-columns:96px minmax(0,1fr)}.@foot .@page{grid-template-columns:minmax(0,1fr)}.@rule a{padding:0 12px}}
