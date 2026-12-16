@@ -1,6 +1,6 @@
 ---
 name: premium-site-builder
-description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关键词原行取词、写原创内容、6 套完全独立的整站 DOM/CSS 骨架×10 配色（render_site）、穿帮词黑名单拦截、独立 FAQ 页与 VideoObject 真实时长、正式 Let's Encrypt 证书与 301 规范域、首屏视频与封面跨站不重复、多 C 段 IP 分配、门禁验收，经授权后原子发布到宝塔/nginx 服务器（高并发 vhost 模板、nginx -t 失败自动回滚、上线异常自动回滚）并闭环验收（含 Range、死链、压测）。用户说"建站/精品建站/按词库建站/开新批/做样例/部署第N批/返工/换图/换皮肤/分配IP"时使用。已上线站的内容更新、推送、接 CF、体检分别用 site-content-update、site-push-bing、site-cloudflare、site-audit。
+description: 精品级静态站批量建站（视频/漫画/AI短剧），以及播放器/直播类单页官网（landing_page）：按关键词原行取词、写原创内容、6 套完全独立的整站 DOM/CSS 骨架×10 配色（render_site）、穿帮词黑名单拦截、独立 FAQ 页与 VideoObject 真实时长、正式 Let's Encrypt 证书与 301 规范域、首屏视频与封面跨站不重复、多 C 段 IP 分配、门禁验收，经授权后原子发布到宝塔/nginx 服务器（高并发 vhost 模板、nginx -t 失败自动回滚、上线异常自动回滚）并闭环验收（含 Range、死链、压测）。用户说"建站/单页官网/落地页/直播官网/精品建站/按词库建站/开新批/做样例/部署第N批/返工/换图/换皮肤/分配IP"时使用。已上线站的内容更新、推送、接 CF、体检分别用 site-content-update、site-push-bing、site-cloudflare、site-audit。
 ---
 
 # 精品级静态站建站（Claude Code 入口）
@@ -17,6 +17,7 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 | `render_site.py` + `sitekit/` | **新建站渲染器（推荐）**：6 套整站独立骨架（每套独立 DOM + 独立 CSS 文件），文案黑名单、FAQ 题库、发布台账日期、题材标签与长尾词、VideoObject 时长，一次生成整站 |
 | `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单与旧梗、邮箱、首页与 /faq/ FAQPage 逐条一致、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置、同站图片/视频不重复（sha256）、no-transform、/about/ 与 favicon.ico、非漫画站无「延伸阅读」、标题叠词病句、非漫画站首页播放器 |
 | `rewrite_synopsis.py` + `sitekit/story.py` | 剧情简介生成与跨站查重：按题材 × 站点主题（动作/科幻/港片/日韩/欧美/动漫/AI 脑洞/漫画…）× 叙事视角组合，只改简介不增删作品；任意两篇 4 字片段 Jaccard ≤0.25（人名地点遮掉）才写入 |
+| `landing_page.py` + `landing_gate.py` | **播放器/直播类单页官网**：一个品牌词生成一个单文件 `index.html`（导航/Hero/功能/统计/更新动态/轮播/使用场景/FAQ/CTA/页脚），随机组合按品牌种子固定、同批不重复；`landing_gate.py` 逐页验收（见第 10 节） |
 | `layout_check.py` + `layout_check.mjs` | 无头浏览器版面验收（本机 Chrome + Node，零依赖）：PC 1440×900 / 手机 390×844，播放器 ≥640、16:9、控制条无遮挡、零重叠、零 JS 报错 |
 | `ip_pool.py` | 探测服务器已用 IP，多 C 段轮询打散分配独立 IP，输出 DNS 记录 |
 | `media_manifest.py` | 首屏视频/封面强制校验 + 跨站不重复分配（`media_manifest.json`） |
@@ -136,3 +137,20 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧）：按关
 - 标题/H1/keywords 不允许「免费观看在线观看」「在线视频在线观看」「下载在线观看」这类叠词（`copy.AWKWARD_RE`）；拼「…在线看」长尾词时先用 `copy.core_name()` 去掉站名里的“免费观看/下载/在线”。同名站（如两个「345影院」）要在原行里区分品牌后缀与副标题，数据源和 content.json 一起改。
 - 作品页/分集页 `VideoObject` 含 `duration`（ISO 8601，如 `PT10S`），用 ffprobe 读真实 mp4，没装 ffprobe 时解析 mp4 的 mvhd；`seo_gate` 再用文件实测核对（误差 ≤ 1 秒）。
 - 每站 3–5 个题材标签（每个 ≥ 4 部作品才建专题页），meta keywords 由 站名 + 定位 + 题材长尾词组成。长尾词是按模板拼的，搜索量需另用百度指数/站长工具核实。
+
+## 10. 播放器/直播类单页官网（`landing_page.py` → `landing_gate.py`）
+用户给的是“品牌词 + 单页落地页提示词”这类需求时，不要每次手写或让模型自由输出，用脚本生成，门禁 0 错误才算完成：
+```powershell
+& $PY $S\landing_page.py --keys 建站批量\landing_keys.txt --out 建站批量\landing_out   # 每行 品牌词[<Tab>域名]
+& $PY $S\landing_gate.py 建站批量\landing_out
+```
+- **固定结构**：fixed 透明导航（无边框、无阴影；滚动 40px 后才加半透明白底，防止导航字压在深色区块上看不清）→ Hero（`bg-<THEME>-50` + `pt-32`，与导航同底色、无白色断层）→ 功能 → 统计 → 更新动态 → 轮播 → 评价位（使用场景）→ FAQ 4 条 → CTA → 页脚（Logo + 品牌词 + 版权，**不写备案**）。
+- **随机项**（按品牌词 + `--salt` 播种，重跑结果不变；同一批的版式组合和 SEED 互不重复，标题/H1/CTA 句式按使用次数均衡分配）：功能 3 或 4 列；统计 A 独立卡片 / B 渐变横条；导航 3–5 个直播行业四字词（开播/画质/互动/回放/答疑方向），居中或靠右；favicon 加或不加；Hero 图左/图右/居中；渐变角度；CTA 渐变底或白卡；更新动态时间线/标签/列表；轮播 3–5 张。
+- **配色**：主色、次色由 HSL 随机生成 HEX（不从固定色板挑），两者白字对比度都 ≥ 4.6；THEME 取离主色色相最近的 Tailwind 色名，只用于 `bg-THEME-50`、`selection:` 和 `--v-theme`。主按钮、渐变一律用 `--my-primary` / `--my-secondary` / `--my-grad`。
+- **Logo**：品牌词第一个汉字的拼音首字母（标准库 GB2312 区位表，二级字查 `_PY_EXTRA`，新字遇到再补）+ 一个随机大写字母，只用 ASCII，放进 `placehold.co/<6位HEX>/white?text=XX`。
+- **资源**：只引 `cdn.tailwindcss.com` 脚本 + FontAwesome 6.4.2；`cdn.jsdelivr.net/npm/tailwindcss@3.4.1` 禁止引入（提示词里前后矛盾，以“不允许”为准）。Hero 图 `picsum.photos/seed/品牌词-THEME-4字母/800/450`，轮播同格式 1200×520。这些是外链占位图，属于单页官网的特例，不适用多页站“媒体同域、无盗链”的要求。
+- **变量**：`<style id="v-SEED">:root{--v-seed;--v-theme}`、`<meta name="x-variant">`、`body data-variant` 三处 SEED 一致；任何 `{{…}}` 残留门禁直接拦。
+- **TDK**：title 固定「品牌词 - 描述 - 品牌词官方网站」，description 含品牌词，keywords 为品牌词 + 直播相关词；中文直接输出，不做实体编码。另带 no-transform/no-siteapp、WebSite + FAQPage JSON-LD（与可见 FAQ 一致），给了域名才写 canonical。
+- **不造假（提示词里的“评价/统计/更新动态”按下面处理，不要改回去）**：统计区只写产品能力（清晰度档位、倍速、支持端…），不写用户数、下载量、好评率；“评价”位改为 3 张使用场景卡（A/B/C 头像 + 场景名 + 描述，标明“示例”），不编人名、不打五星、不出 Review/AggregateRating 结构化数据；更新动态不带日期，不回填历史日期。功能和 FAQ 文案是通用的直播应用描述，品牌实际不具备的功能（如连麦、付费内容规则）要在 `FEATURES`/`FAQ` 里删掉或改写。
+- `landing_gate.py` 逐页检查 11 类问题（开头结尾、占位残留、CDN、SEED/THEME 一致、TDK 格式、placehold/picsum 格式、导航透明与四字词锚点、Hero 底色与 pt-32、版块顺序与 3 场景卡/4 FAQ 与 FAQPage 一致、白字对比度、备案与虚构评分与文案黑名单），并跨页查 SEED、title 重复。
+
