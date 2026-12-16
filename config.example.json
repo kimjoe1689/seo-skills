@@ -7,7 +7,8 @@
     "ssh_port": 22,
     "ssh_key": "C:/Users/YOU/.ssh/id_rsa",
     "ip_prefixes": ["YOUR_SERVER_IP_PREFIX."],
-    "site_root": "/www/wwwroot"
+    "site_root": "/www/wwwroot",
+    "noad_hosts": "/www/server/nginx/conf/s2s_no_ad_hosts.txt"
   },
   "baidu_tongji_id": "00000000000000000000000000000000",
   "_baidu_tongji_id_说明": "32 位十六进制百度统计 ID；会写入站点 hm.js。",

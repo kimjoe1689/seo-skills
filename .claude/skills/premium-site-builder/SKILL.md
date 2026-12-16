@@ -26,6 +26,7 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 | `nginx_conf.py` | 生产级 vhost 模板（sendfile/tcp_nopush/keepalive/open_file_cache、gzip+按需 brotli、媒体 30d immutable + Range、柔和限流）+ 离线结构检查 |
 | `stage_check.py` | 发布前自检（本机和服务器暂存目录各跑一次）：死链、媒体存在且 >0、无盗链、video 属性、HTML/CSS 结构、上传完整性 |
 | `deploy_atomic.py` + `remote/atomic_deploy.sh` | 原子发布：默认只预演；`--apply` 才连服务器。逐站换 vhost 并 nginx -t（失败只回滚该站），目录原子交换，统一 HUP 一次，上线后非 200 自动回滚 |
+| `noad_hosts.py` | 服务器 s2s 免广告名单：查（是否在名单、手机页是否与电脑页一致）/ `--apply` 补名单 + nginx -t + reload + 复查；给以前部署的站补漏用 |
 | `verify_live.py` | 部署后闭环验收：nginx -t、（授权时）平滑重载、200、标题精确匹配、媒体 200 且 >0、MP4 Range 206、JS/CSS 200 与内联脚本/JSON-LD 语法、死链抽查、`--load` 并发压测无 5xx |
 | `_common.py` | 公共：Windows 路径、`config.json`/`SEO_CONFIG`、单连接 SSH |
 
@@ -55,7 +56,7 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 #    （旧链路 build_site → apply_skin 仍可用，但它的页脚邮箱、首页 FAQ 不符合第 8 节，seo_gate 会拦下，不能再发布）
 # 5. 截图抽检（qa_shots.py）→ 发布预演（本地门禁+自检+vhost 检查，不连服务器）
 & $PY $S\deploy_atomic.py --batch NN
-# 6. 操作员明确说"部署"后：原子发布（缺证书先签 Let's Encrypt），结束时自动调用 verify_live（服务器端）
+# 6. 操作员明确说"部署"后：原子发布（缺证书先签 Let's Encrypt；重载前自动加入 s2s 免广告名单并核对手机页），结束时自动调用 verify_live（服务器端）
 & $PY $S\deploy_atomic.py --batch NN --apply
 #    解析还没指过来、HTTP-01 过不了时用 DNS-01：--acme-dns dns_ali --acme-env D:\密钥\ali.env
 # 7. 需要时单独复验/压测（--reload 只在授权部署时加）
@@ -95,7 +96,8 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 ## 5. 高可用、高并发部署基线（`deploy_atomic.py`，旧 `deploy_batch_par.py` 保留但不再推荐）
 - **vhost 模板**（`nginx_conf.py render` 可预览）：`sendfile/tcp_nopush/tcp_nodelay on`、`keepalive_timeout 65`、`open_file_cache`、`server_tokens off`；gzip 压缩 HTML/CSS/JS/SVG/XML/JSON，nginx 编译了 brotli 才开 brotli；图片和 MP4 `expires 30d` + `Cache-Control: public, immutable`，MP4 原生支持 Range（206）；带指纹的 `style.<hash>.css` 缓存一年；HTML `no-cache`，换版立即生效；`site.json`、隐藏文件一律 403；根域 301 到 www，80 跳 443。
 - **限流**：http 级 `0.seo_limits.conf` 定义 `limit_req 20r/s burst 60` 和 `limit_conn 40`，超限返回 429 而不是 5xx；只对真正来自 Cloudflare 网段的请求才按 `CF-Connecting-IP` 计数，本机 127.0.0.1 豁免（验收、压测不被误伤）。限流配置本身不过 nginx -t 就自动撤回，本次不启用限流，不影响发布。
-- **探测后再启用**：nginx ≥ 1.25.1 用 `http2 on;`，更老版本自动改成 `listen 443 ssl http2;`；名单 `/root/no_ad_1000.txt` 内的根域才加 `sub_filter` 关广告注入（与旧脚本一致）。
+- **探测后再启用**：nginx ≥ 1.25.1 用 `http2 on;`，更老版本自动改成 `listen 443 ssl http2;`；名单 `/root/no_ad_1000.txt` 内的根域才加 `sub_filter` 标记（旧服务器的旧机制，对 Lua 注入无效）。
+- **免广告名单（必做，否则手机端自动跳转）**：131 服务器 `nginx.conf` 全局 `include s2s_sub_filter.conf`，用 Lua 给所有手机 UA 的 HTML 在 `</body>` 前注入全屏广告脚本并跳走；只有 Host 写在 `/www/server/nginx/conf/s2s_no_ad_hosts.txt`（一行一个主机名，根域和 www 都要写）里的站才跳过。名单由 `init_by_lua` 读取，**改完必须 reload 才生效**。`deploy_atomic.py --apply` 默认在唯一一次 HUP 之前把本批切换成功的站（`www.<根域>` + `<根域>`）追加进名单（先备份，只追加不删除），上线后再用 iPhone UA 和电脑 UA 各取一次首页，两者必须逐字节一致，否则该站打印 `免广告=FAIL`，整次部署退出码为 1。`verify_live.py` 也做同样的手机/电脑一致性检查。名单路径可在 `config.json` 的 `server.noad_hosts` 改；确实要给某批站留广告时才加 `--no-noad`。旧站补名单：`noad_hosts.py --batch NN`（只查），加 `--apply` 补上并 reload。
 - **Fail-Closed**：发布前服务器现有配置必须先过 nginx -t，否则一个站都不动（`##FATAL`）。每站单独放入新 vhost 并跑 nginx -t；失败就原样还原该站配置（新站则删除），继续下一个。缺证书且签发失败的站直接跳过，不改动。
 - **原子切换**：站点先在服务器暂存目录复检（文件清单与本机一致、无死链、媒体 > 0），再用 `renameat2(RENAME_EXCHANGE)` 一次系统调用交换目录，访客只会看到旧版或新版。服务器上独有的文件（`.well-known`、IndexNow key、`BingSiteAuth.xml`、`.user.ini`）自动带到新版。旧版本保留在 `/www/wwwroot/.seo_releases/<目录>/`，默认留最近 3 份（按版本名清理，刚退役的回滚目标始终保留）。
 - **一次重载 + 自动回滚**：全部站切换后只发一次 HUP，并等旧 worker 全部退出（大内存 nginx 可能要几分钟，`--wait` 默认 300 秒），避免旧配置答复检查。随后每站首页必须 200，否则自动换回上一版目录和配置并再 HUP 一次。每站结果为 `OK / FAIL / SKIP / ROLLBACK`，写入 `atomic_deploy_<时间>.json`。

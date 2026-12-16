@@ -128,6 +128,7 @@ def main():
     ap.add_argument('--acme-email', help='Let\'s Encrypt 账户邮箱（可选）')
     ap.add_argument('--certbot', action='store_true', help='服务器没有 acme.sh 时用发行版 certbot 签发（可不填邮箱）')
     ap.add_argument('--cert-min-days', type=int, default=7, help='证书剩余有效期少于这个天数就重新签发')
+    ap.add_argument('--no-noad', action='store_true', help='不把本批站点加入服务器 s2s 免广告名单（默认会加，否则手机端会被注入广告并跳转）')
     opt = ap.parse_args()
 
     bdir, plan = plan_sites(opt)
@@ -174,19 +175,30 @@ def main():
     site_root = (cfg.get('server') or {}).get('site_root')
     if site_root:
         env += ' WWW=%s' % site_root
+    noad = (cfg.get('server') or {}).get('noad_hosts')  # s2s 免广告名单路径（默认 /www/server/nginx/conf/s2s_no_ad_hosts.txt）
+    if noad and re.fullmatch(r'/[\w./-]+', noad):
+        env += ' NOAD_HOSTS=%s' % noad
+    if opt.no_noad:
+        env += ' NOAD_AUTO=0'
     cmd = 'cd %s && %s bash atomic_deploy.sh %s; rc=$?; rm -rf %s/sites %s/acme_dns.env; exit $rc' % (pkg, env, pkg, pkg, pkg)
     r = subprocess.run(ssh_cmd(cfg) + [cmd], capture_output=True, timeout=3600)
     out = r.stdout.decode('utf-8', 'replace')
-    results = {}
+    results, noad = {}, {}
     for line in out.splitlines():
         if line.startswith('##SITE '):
             _, host, status, *rest = line.split(' ', 3) + ['']
             results[host] = {'status': status, 'detail': rest[0] if rest else ''}
+        if line.startswith('##NOAD '):
+            _, host, st, *rest = line.split(' ', 3) + ['']
+            noad[host] = (st, rest[0] if rest else '')
         if line.startswith(('##FATAL', '##NOTE', '##FEATURES', '##SUMMARY')):
             print(line)
     for x in ok:
         res = results.get(x['domain'], {'status': 'UNKNOWN', 'detail': '服务器没有返回该站结果'})
-        print('%-32s %-8s %s' % (x['domain'], res['status'], res['detail']))
+        na = noad.get(x['domain'])
+        if na:
+            res['noad'] = na[0]
+        print('%-32s %-8s %s%s' % (x['domain'], res['status'], res['detail'], '' if not na else '  免广告=%s %s' % na))
     dump_json(bdir / ('atomic_deploy_%s.json' % ts), {'preflight': report, 'deploy': results, 'stderr': r.stderr.decode('utf-8', 'replace')[-2000:]})
     good = [x for x in ok if results.get(x['domain'], {}).get('status') == 'OK']
     if good and not opt.skip_verify and not opt.no_reload:
@@ -195,7 +207,10 @@ def main():
                             '--only', ','.join(x['key'] for x in good), '--from', 'server', '--links', '40'])
         if v.returncode != 0:
             return 1
-    return 0 if len(good) == len(ok) and r.returncode == 0 else 1
+    bad_noad = [h for h, (st, _) in noad.items() if st != 'ok']
+    if bad_noad:
+        print('免广告名单未生效（手机端仍被注入）: %s' % ' '.join(bad_noad))
+    return 0 if len(good) == len(ok) and r.returncode == 0 and not bad_noad else 1
 
 
 if __name__ == '__main__':

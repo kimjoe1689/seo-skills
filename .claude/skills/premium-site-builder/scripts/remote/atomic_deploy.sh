@@ -29,7 +29,14 @@ OWNER=${OWNER-www:www}
 KEEP=${KEEP:-3}
 RELOAD=${RELOAD:-1}
 WAIT=${WAIT:-300}
-NOAD_LIST=${NOAD_LIST:-/root/no_ad_1000.txt}
+NOAD_LIST=${NOAD_LIST:-/root/no_ad_1000.txt}  # legacy sub_filter marker list (old servers)
+# Server-wide s2s ad injection (s2s_sub_filter.conf, Lua) skips hosts listed here; the list is read by
+# init_by_lua, so it only takes effect on reload. A deployed site that is not listed gets the injected
+# script on mobile and is redirected away. NOAD_AUTO=1 adds every switched site (root + www) before the HUP.
+NOAD_HOSTS=${NOAD_HOSTS:-/www/server/nginx/conf/s2s_no_ad_hosts.txt}
+NOAD_AUTO=${NOAD_AUTO:-1}
+UA_M='Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
+UA_D='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 CHECK_HTTP=${CHECK_HTTP:-1}
 TS=$(date +%Y%m%d_%H%M%S)
 BK=$PKG/bak; mkdir -p "$BK"
@@ -243,6 +250,27 @@ while read -r pre host root dir; do
 done < "$PKG/sites.txt"
 
 # ---------------------------------------------------------------- 4. one reload, then verify or roll back
+noad_add() { # host... -> appends the missing host names to $NOAD_HOSTS (backup first); takes effect on the next reload
+  [ "$NOAD_AUTO" = 1 ] || return 0
+  if [ ! -f "$NOAD_HOSTS" ]; then
+    grep -rqs 's2s_no_ad_hosts' "$(dirname "$NOAD_HOSTS")" && touch "$NOAD_HOSTS" \
+      || { echo "##NOTE 服务器没有 s2s 广告注入（未找到 $NOAD_HOSTS），无需加免广告名单"; return 0; }
+  fi
+  cp -p "$NOAD_HOSTS" "$BK/s2s_no_ad_hosts.txt.$TS"
+  [ -s "$NOAD_HOSTS" ] && [ -n "$(tail -c1 "$NOAD_HOSTS")" ] && echo >> "$NOAD_HOSTS"
+  local n=0 h
+  for h in "$@"; do
+    h=$(echo "$h" | tr 'A-Z' 'a-z')
+    grep -qxF "$h" "$NOAD_HOSTS" || { echo "$h" >> "$NOAD_HOSTS"; n=$((n + 1)); }
+  done
+  echo "##NOTE 免广告名单新增 $n 个主机名（$NOAD_HOSTS，原文件备份 $BK/s2s_no_ad_hosts.txt.$TS）"
+}
+noad_check() { # host -> 0 when the mobile home page is byte-identical to the desktop one (nothing injected)
+  local h=$1 m d
+  m=$(curl -s ${CA_FILE:+--cacert "$CA_FILE"} -m 15 -A "$UA_M" --resolve "$h:443:127.0.0.1" "https://$h/" 2>/dev/null | md5sum)
+  d=$(curl -s ${CA_FILE:+--cacert "$CA_FILE"} -m 15 -A "$UA_D" --resolve "$h:443:127.0.0.1" "https://$h/" 2>/dev/null | md5sum)
+  [ "$m" = "$d" ]
+}
 reload() {
   [ "$RELOAD" = 1 ] || return 0
   ngt || { echo "##FATAL 重载前 nginx -t 失败: $(ngt_tail)"; return 1; }
@@ -280,6 +308,11 @@ check_site() { # host -> prints the reason and returns 1 when the release is not
 }
 
 if [ -n "$DONE" ]; then
+  NH=""
+  for it in $DONE; do
+    h=${it%%|*}; NH="$NH $h"; [[ $h == www.* ]] && NH="$NH ${h#www.}"
+  done
+  noad_add $NH
   reload || exit 6
   if [ "$RELOAD" = 1 ] && [ "$CHECK_HTTP" = 1 ]; then
     first=${DONE# }; first=${first%%|*}
@@ -291,7 +324,13 @@ if [ -n "$DONE" ]; then
     IFS='|' read -r host dir old <<<"$it"
     why=""
     if [ "$CHECK_HTTP" = 1 ]; then why=$(check_site "$host") && why=""; fi
-    if [ -z "$why" ]; then say "$host" OK "release=$TS"; continue; fi
+    if [ -z "$why" ]; then
+      say "$host" OK "release=$TS"
+      if [ "$CHECK_HTTP" = 1 ] && [ "$RELOAD" = 1 ] && [ -f "$NOAD_HOSTS" ]; then
+        if noad_check "$host"; then echo "##NOAD $host ok"; else echo "##NOAD $host FAIL 手机 UA 首页与电脑 UA 不一致（仍被注入广告/跳转，检查 $NOAD_HOSTS）"; fi
+      fi
+      continue
+    fi
     P=$WWW/$dir
     if [ "$old" != "-" ] && [ -d "$old" ]; then
       if exchange "$old" "$P"; then mv "$old" "$old.failed"; else mv "$P" "$old.failed" && mv "$old" "$P"; fi

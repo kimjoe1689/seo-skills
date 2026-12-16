@@ -41,6 +41,7 @@ import http.client, json, re, socket, ssl, sys, time
 from html import unescape
 from concurrent.futures import ThreadPoolExecutor
 UA = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
+UA_MOBILE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
 CTX = ssl.create_default_context()
 def set_tls(cafile=None, insecure=False):
     global CTX
@@ -256,6 +257,10 @@ def check(s):
     if st != 200:
         out['errors'].append('首页 HTTP %s %s' % (st, body[:200].decode('utf-8', 'replace') if not st else '')); return out
     html = body.decode('utf-8', 'replace')
+    # server-wide s2s ad injection hits mobile UAs only: the mobile home page must be byte-identical (免广告名单生效)
+    stm, bm, _ = req(host, '/', ip, headers={'User-Agent': UA_MOBILE})
+    if stm == 200 and bm != body:
+        out['errors'].append('手机 UA 首页与电脑 UA 不一致（被注入广告/跳转，站点不在服务器 s2s 免广告名单，用 noad_hosts.py --apply 补上）')
     if s.get('content', True):
         content_checks(host, root, ip, html, out['errors'])
     m = re.search(r'<title>(.*?)</title>', html, re.S)
