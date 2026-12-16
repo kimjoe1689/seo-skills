@@ -15,9 +15,9 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 | 脚本 | 作用 |
 |---|---|
 | `render_site.py` + `sitekit/` | **新建站渲染器（推荐）**：6 套整站独立骨架（每套独立 DOM + 独立 CSS 文件），文案黑名单、FAQ 题库、发布台账日期、题材标签与长尾词、VideoObject 时长，一次生成整站 |
-| `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单与旧梗、邮箱、首页与 /faq/ FAQPage 逐条一致、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置、同站图片/视频不重复（sha256）、no-transform、/about/ 与 favicon.ico、非漫画站无「延伸阅读」、标题叠词病句、非漫画站首页播放器 |
+| `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单与旧梗、邮箱、首页与 /faq/ FAQPage 逐条一致、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置、同站图片/视频不重复（sha256）、no-transform、/about/ 与 favicon.ico、非漫画站无「延伸阅读」、标题叠词病句、非漫画站首页播放器、黄金 100 字、H2 带作品名、Meta 80–150 字且全站不重复、堆词、标题党情绪词、无意义锚文本 |
 | `rewrite_synopsis.py` + `sitekit/story.py` | 剧情简介生成与跨站查重：按题材 × 站点主题（动作/科幻/港片/日韩/欧美/动漫/AI 脑洞/漫画…）× 叙事视角组合，只改简介不增删作品；任意两篇 4 字片段 Jaccard ≤0.25（人名地点遮掉）才写入 |
-| `landing_page.py` + `landing_gate.py` | **播放器/直播类单页官网**：一个品牌词生成一个单文件 `index.html`（导航/Hero/功能/统计/更新动态/轮播/使用场景/FAQ/CTA/页脚），随机组合按品牌种子固定、同批不重复；`landing_gate.py` 逐页验收（见第 10 节） |
+| `landing_page.py` + `landing_gate.py` | **播放器/直播类单页官网**：一个品牌词生成一个单文件 `index.html`（导航/Hero/功能/统计/更新动态/轮播/使用场景/FAQ/CTA/页脚），随机组合按品牌种子固定、同批不重复；`landing_gate.py` 逐页验收（见第 11 节） |
 | `layout_check.py` + `layout_check.mjs` | 无头浏览器版面验收（本机 Chrome + Node，零依赖）：PC 1440×900 / 手机 390×844，播放器 ≥640、16:9、控制条无遮挡、零重叠、零 JS 报错 |
 | `ip_pool.py` | 探测服务器已用 IP，多 C 段轮询打散分配独立 IP，输出 DNS 记录 |
 | `media_manifest.py` | 首屏视频/封面强制校验 + 跨站不重复分配（`media_manifest.json`） |
@@ -26,6 +26,7 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 | `nginx_conf.py` | 生产级 vhost 模板（sendfile/tcp_nopush/keepalive/open_file_cache、gzip+按需 brotli、媒体 30d immutable + Range、柔和限流）+ 离线结构检查 |
 | `stage_check.py` | 发布前自检（本机和服务器暂存目录各跑一次）：死链、媒体存在且 >0、无盗链、video 属性、HTML/CSS 结构、上传完整性 |
 | `deploy_atomic.py` + `remote/atomic_deploy.sh` | 原子发布：默认只预演；`--apply` 才连服务器。逐站换 vhost 并 nginx -t（失败只回滚该站），目录原子交换，统一 HUP 一次，上线后非 200 自动回滚 |
+| `publish_log.py` | 发布记录 + 24h/72h/7d 复盘表（`batch_NN/publish_log.csv`，每个 sitemap URL 一行，只追加、不改首次上线时间）；`deploy_atomic.py` 上线后自动调用 |
 | `noad_hosts.py` | 服务器 s2s 免广告名单：查（是否在名单、手机页是否与电脑页一致）/ `--apply` 补名单 + nginx -t + reload + 复查；给以前部署的站补漏用 |
 | `verify_live.py` | 部署后闭环验收：nginx -t、（授权时）平滑重载、200、标题精确匹配、媒体 200 且 >0、MP4 Range 206、JS/CSS 200 与内联脚本/JSON-LD 语法、死链抽查、`--load` 并发压测无 5xx |
 | `_common.py` | 公共：Windows 路径、`config.json`/`SEO_CONFIG`、单连接 SSH |
@@ -140,7 +141,20 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 - 作品页/分集页 `VideoObject` 含 `duration`（ISO 8601，如 `PT10S`），用 ffprobe 读真实 mp4，没装 ffprobe 时解析 mp4 的 mvhd；`seo_gate` 再用文件实测核对（误差 ≤ 1 秒）。
 - 每站 3–5 个题材标签（每个 ≥ 4 部作品才建专题页），meta keywords 由 站名 + 定位 + 题材长尾词组成。长尾词是按模板拼的，搜索量需另用百度指数/站长工具核实。
 
-## 10. 播放器/直播类单页官网（`landing_page.py` → `landing_gate.py`）
+## 10. 站内 SEO 规则（参考《SEO 实战教材》，`seo_gate.py` 第 20–25 项强制）
+教材讲的是“热点文章站”，搬过来的是通用的站内基本功；其中与本仓库规则冲突或不合规的部分不采用（见末尾）。
+- **黄金 100 字**：作品页 H1 之后正文前 100 字内必须出现作品名。由 `copy.lead()` 生成导语：「《作品名》是<站名>「<频道>」频道的一部<题材><作品类型>。<一句剧情>。本页整理了…」，作品类型由 `copy.work_noun()` 按站点定位给出（电影短片/剧集短片/短剧/动画短片/Vlog 短片/漫画）。六套骨架的作品页都显示导语（`it['dek']`），列表卡片仍用剧情摘要。
+- **H2 承接搜索意图**：作品页至少 3 个 H2，「剧情」和「怎么看/怎么读」两个 H2 带作品名（`copy.item_heads()`），「看点」H2 保持原样，避免每个 H2 都硬塞作品名。
+- **Meta 描述**：作品/频道/专题页 80–150 字（`render_site.meta_desc()`：先完整原行，再写本页专属的一句话，频道/专题页列出 3 部代表作品）；任何页面不得与 title 相同，全站不得重复。
+- **不堆词**：meta keywords 去重且 ≤12 个（`skeletons/base.py` 统一处理）；作品页 `<main>` 里作品名 ≤8 次、单段 ≤2 次。
+- **不当标题党**：title/H1/H2 禁用「震惊/疯传/太绝了/炸裂/塌房/惊呆/速看/必看/不看后悔」等情绪词（`seo_gate.CLICKBAIT`）。
+- **锚文本**：站内链接不用「点这里/点击这里/点此」，锚文本写目标页的核心词（作品名、频道名、专题名）。
+- **发布后闭环**：`deploy_atomic.py` 上线后写 `publish_log.csv`（URL、主词、首次上线、三引擎提交状态、24h/72h/7d 复盘日期 + 待填的 收录/曝光/点击/CTR/平均排名/结论）。Google 靠 robots.txt 里的 Sitemap + GSC 手动提交站点地图；Bing/Yandex 用 `site-push-bing`（IndexNow），只在操作员说“推送”时执行。
+- **复盘顺序（填表时照做）**：24h 看收录（GSC 编入索引）→ 72h 看曝光/CTR（CTR < 2% 只改标题和描述；查询词跑偏改首段和 H2）→ 7d 看排名（卡第 2 页补内容、补内链、补长尾 H2；完全没起色进“旧文维护池”）。永远先查收录；没有数据依据不改 TDK，改了要等一个周期再看。
+- **不采用的部分**：评论区“分时段维护、每条配 3 条评论”（自刷评论属于伪造用户互动）；“去掉来源站水印”（违反不去除提供方水印的底线）；地域/学校/真实身份等可识别信息做关键词（隐私风险）；强冲突、刺激词标题。
+- **标题顺序（操作员已定，2026-12-16）**：内页 title/H1 仍以完整原行开头（`原行｜作品名`），不改成教材的“核心词前置”。核心词（作品名）靠黄金 100 字导语、带作品名的 H2 和 Meta 描述来承接；不要再提议把作品名挪到标题最前。
+
+## 11. 播放器/直播类单页官网（`landing_page.py` → `landing_gate.py`）
 用户给的是“品牌词 + 单页落地页提示词”这类需求时，不要每次手写或让模型自由输出，用脚本生成，门禁 0 错误才算完成：
 ```powershell
 & $PY $S\landing_page.py --keys 建站批量\landing_keys.txt --out 建站批量\landing_out   # 每行 品牌词[<Tab>域名]

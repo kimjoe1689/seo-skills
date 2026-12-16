@@ -242,6 +242,37 @@ HEADS = {
 }
 
 
+WORK_NOUN = {'cinema': '电影短片', 'series': '剧集短片', 'short': '短剧', 'anime': '动画短片', 'vlog': 'Vlog 短片'}
+
+
+def work_noun(site):
+    """What one work is, in words a searcher uses: 电影短片 / 剧集短片 / 短剧 / 动画短片 / 漫画."""
+    if site['type'] == 'comic':
+        return '漫画'
+    if site['type'] == 'drama':
+        return '短剧'
+    return WORK_NOUN.get(site['positioning'], '短片')
+
+
+def lead(site, it):
+    """「黄金 100 字」 opening of a work page: who/what first (work title + channel + genre + kind),
+    then one line of the story, then what this page gives. The work title is always in the first sentence."""
+    g = (it.get('genres') or site['genres'] or [''])[0]
+    first = re.split(r'(?<=[。！？])', (it.get('summary') or '').strip())[0].strip()
+    s = '《%s》是%s「%s」频道的一部%s%s。' % (it['title'], site['name'], it['channel'], g, work_noun(site))
+    if first:
+        s += first if first.endswith(('。', '！', '？')) else first + '。'
+    return s + '本页整理了%s的剧情简介、看点解读和%s说明。' % (it['title'], '阅读' if site['type'] == 'comic' else '画质与播放')
+
+
+def item_heads(site, it, plot_head, notes):
+    """Give the plot heading and the watch/read heading the work title (each H2 answers one search intent:
+    讲了什么 / 看点 / 怎么看); the 看点 heading stays plain so the title is not stamped on every H2."""
+    T = '《%s》' % it['title']
+    ways = set(HEADS['play'] + HEADS['read'])
+    return T + plot_head, [((T + h) if h in ways else h, ps) for h, ps in notes]
+
+
 def item_notes(site, it):
     """Return list of (heading, [paragraphs]) for an item, with order and wording varying per item."""
     r = rng(site['domain'], it['id'], 'notes')

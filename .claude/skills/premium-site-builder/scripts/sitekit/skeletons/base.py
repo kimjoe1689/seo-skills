@@ -55,7 +55,7 @@ class Skeleton:
     def head(self, p):
         s = self.s
         full = s.abs(p['url'])
-        kws = p.get('keywords') or s.keywords
+        kws = list(dict.fromkeys(k.strip() for k in (p.get('keywords') or s.keywords) if k and k.strip()))[:12]  # no repeats, ≤12
         img = s.abs(p['image']) if p.get('image') else None
         tags = ['<meta charset="utf-8">', '<meta http-equiv="Cache-Control" content="no-transform" />',
                 '<meta http-equiv="Cache-Control" content="no-siteapp" />', '<meta name="viewport" content="width=device-width,initial-scale=1">',

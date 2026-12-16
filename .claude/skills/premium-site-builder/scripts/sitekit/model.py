@@ -280,7 +280,11 @@ class SiteModel:
         else:
             self.faq = C.faq(info)
         for it in self.items:
-            it['plot_head'], it['notes'] = C.item_notes(info, it)
+            ph, notes = C.item_notes(info, it)
+            it['plot_head'], it['notes'] = C.item_heads(info, it, ph, notes)
+            it['dek'] = C.lead(info, it)
+            for w, ctx in C.scan(it['dek']):
+                self.errors.append('%s 导语命中黑名单「%s」' % (it['title'], w))
         for q, a in self.faq:
             for w, ctx in C.scan(q + a):
                 self.errors.append('FAQ 命中黑名单「%s」' % w)

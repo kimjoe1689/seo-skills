@@ -77,7 +77,7 @@ class Ledger(Skeleton):
             subs = '<nav class="%s" aria-label="%s"><ul>%s</ul></nav>' % (c('grid'), lab, ''.join('<li><a href="%s">%s</a></li>' % (x['url'], E(x['label'])) for x in it['subs']))
         main = ('<section class="%s"><div class="%s">%s</div>%s</section><article class="%s"><h1>%s</h1><p class="%s">%s</p>%s<h2>%s</h2>%s%s'
                 '<nav class="%s" aria-label="上下篇"><a href="%s">%s</a><a href="%s">%s</a></nav></article><section class="%s"><h2>相关推荐</h2>%s</section>'
-                % (c('det'), c('screen'), media, facts, c('txt'), E(p['h1']), c('lede'), E(it['summary']), subs, E(it['plot_head']), body, notes,
+                % (c('det'), c('screen'), media, facts, c('txt'), E(p['h1']), c('lede'), E(it['dek']), subs, E(it['plot_head']), body, notes,
                    c('pn'), p['prev'][0], E(p['prev'][1]), p['next'][0], E(p['next'][1]), c('blk'), self.table(p['related'][:6])))
         return main, self.genre_band()
 

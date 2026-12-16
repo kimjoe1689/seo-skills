@@ -135,6 +135,15 @@ def cut(s, n=110):
     return s if len(s) <= n else s[:n - 1] + '…'
 
 
+def meta_desc(line, text, extra=''):
+    """Meta description: full line first (operator rule), then a page-specific sentence; 80–150 chars,
+    never a copy of the title (textbook rule: 80–120 字 for the part a searcher reads, core word inside)."""
+    d = '%s｜%s' % (line, ' '.join(text.split()))
+    if len(d) < 80 and extra:
+        d += ' ' + ' '.join(extra.split())
+    return cut(d, 150)
+
+
 def home_title(s):
     t = s.ct.get('home_title')
     if t:  # an operator-fixed home title must still start with the full line
@@ -205,14 +214,14 @@ def pages(s):
     for ch in s.chans:
         u = s.u_ch(ch['slug'])
         P.append(dict(kind='channel', url=u, title='%s｜%s' % (L, ch['name']), h1='%s｜%s' % (L, ch['name']),
-                      desc='%s｜%s：%s' % (L, ch['name'], cut(ch['desc'] or ch['items'][0]['summary'], 90)),
+                      desc=meta_desc(L, '%s代表作品有%s。' % (ch['desc'] or '%s频道收录%d部作品。' % (ch['name'], len(ch['items'])), ''.join('《%s》' % x['title'] for x in ch['items'][:3])), ch['items'][0]['summary']),
                       lead=ch['desc'] or '共 %d 部作品' % len(ch['items']), items=ch['items'], image=ch['items'][0]['img'],
                       keywords=[ch['name']] + s.keywords[:6], ld=[s.ld_crumbs([(s.name, '/'), (ch['name'], u)])],
                       date=max(x['modified'] for x in ch['items'])))
     for t, its in s.tags.items():
         u = s.u_tag(t)
         P.append(dict(kind='tag', url=u, title='%s｜%s专题' % (L, t), h1='%s｜%s专题' % (L, t),
-                      desc='%s｜%s专题：收录%s的 %d 部%s作品，按发布时间排列。' % (L, t, s.name, len(its), t),
+                      desc=meta_desc(L, '%s专题收录%s的%d部%s作品，包括%s，按上线时间排列，每部附剧情简介和看点。' % (t, s.name, len(its), t, ''.join('《%s》' % x['title'] for x in its[:3])), its[0]['summary']),
                       lead='「%s」共 %d 部作品' % (t, len(its)), items=sorted(its, key=lambda x: x['published'], reverse=True),
                       image=its[0]['img'], keywords=[t] + s.keywords[:6], ld=[s.ld_crumbs([(s.name, '/'), (t, u)])],
                       date=max(x['modified'] for x in its)))
@@ -230,7 +239,7 @@ def pages(s):
         if v:
             ld.append(s.ld_video(it['title'], cut(it['summary'], 160), it['img'], v['src'], it.get('dur'), it['published']))
         P.append(dict(kind='detail', url=it['href'], title='%s｜%s' % (L, it['title']), h1='%s｜%s' % (L, it['title']),
-                      desc='%s｜%s' % (L, cut(it['summary'])), item=it, related=others[:8], prev=prev, next=nxt, video=v,
+                      desc=meta_desc(L, it['dek'], it['summary']), item=it, related=others[:8], prev=prev, next=nxt, video=v,
                       image=it['img'], keywords=[it['title']] + it['genres'] + [it['channel'], s.fields[0]], ld=ld, date=it['modified']))
         for j, sb in enumerate(it['subs']):
             pv = (it['subs'][j - 1]['url'], it['subs'][j - 1]['label']) if j else (it['href'], '返回作品')

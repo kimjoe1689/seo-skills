@@ -95,7 +95,7 @@ class Theater(Skeleton):
         notes = ''.join('<h2>%s</h2>%s' % (E(h), ''.join('<p class="%s">%s</p>' % (c('prose'), E(x)) for x in ps)) for h, ps in it['notes'])
         lab = '分集' if self.s.type == 'drama' else '章节'
         art = ('<article class="%s"><h1>%s</h1>%s<p class="%s">%s</p><h2>%s</h2>%s%s%s%s</article>'
-               % (c('info'), E(p['h1']), self.meta(it), c('sum'), E(it['summary']), E(it['plot_head']), body, notes,
+               % (c('info'), E(p['h1']), self.meta(it), c('sum'), E(it['dek']), E(it['plot_head']), body, notes,
                   self.subnav(it, lab), self.pager('上下篇', p['prev'], p['next'])))
         rel = '<section class="%s"><h2>相关推荐</h2><div class="%s">%s</div></section>' % (
             c('more'), c('grid'), ''.join(self.poster(x) for x in p['related'][:6]))

@@ -68,7 +68,7 @@ class Rail(Skeleton):
         art = ('<article class="%s"><div class="%s">%s</div><h1>%s</h1><dl class="%s"><dt>频道</dt><dd><a href="%s">%s</a></dd><dt>发布</dt><dd>%s</dd>%s</dl>'
                '<ul class="%s">%s</ul><p class="%s">%s</p>%s<h2>%s</h2>%s%s%s</article>'
                % (c('doc'), c('player'), media, E(p['h1']), c('spec'), s.u_ch(it['cslug']), E(it['channel']), self.date(it['published']),
-                  '<dt>时长</dt><dd>%s</dd>' % self.mins(it['dur']) if it.get('dur') else '', c('kw'), tags, c('lead'), E(it['summary']),
+                  '<dt>时长</dt><dd>%s</dd>' % self.mins(it['dur']) if it.get('dur') else '', c('kw'), tags, c('lead'), E(it['dek']),
                   subs, E(it['plot_head']), body, notes, pn))
         rel = '<section class="%s"><h2>相关推荐</h2>%s</section>' % (c('blk'), self.wall(p['related'][:6]))
         return art + rel, ''

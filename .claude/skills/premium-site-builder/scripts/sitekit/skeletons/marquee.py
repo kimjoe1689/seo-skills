@@ -73,7 +73,7 @@ class Marquee(Skeleton):
                 '<nav class="%s" aria-label="上下篇"><a href="%s">‹ %s</a><a href="%s">%s ›</a></nav></article></div>'
                 % (c('box'), c('info'), E(p['h1']), c('meta'), s.u_ch(it['cslug']), E(it['channel']),
                    ''.join('<li><a href="%s">%s</a></li>' % (s.u_tag(g), E(g)) for g in it['genres']), self.date(it['published']),
-                   '<li>%s</li>' % self.mins(it['dur']) if it.get('dur') else '', c('sum'), E(it['summary']), subs, E(it['plot_head']), body, notes,
+                   '<li>%s</li>' % self.mins(it['dur']) if it.get('dur') else '', c('sum'), E(it['dek']), subs, E(it['plot_head']), body, notes,
                    c('pn'), p['prev'][0], E(p['prev'][1]), p['next'][0], E(p['next'][1])))
         stage = '<section class="%s"><div class="%s"><div class="%s">%s</div></div></section>' % (c('stage'), c('box'), c('frame'), media)
         rel = '<section class="%s"><div class="%s"><h2>相关推荐</h2>%s</div></section>' % (c('sec'), c('box'), self.grid4(p['related'][:8]))

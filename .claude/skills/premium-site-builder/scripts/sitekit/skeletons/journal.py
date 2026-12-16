@@ -72,7 +72,7 @@ class Journal(Skeleton):
         art = ('<article class="%s"><p class="%s"><a href="%s">%s</a> · %s%s</p><h1>%s</h1><p class="%s">%s</p><figure class="%s">%s</figure>'
                '<p class="%s">%s</p><h2>%s</h2>%s%s%s<nav class="%s" aria-label="上下篇"><a href="%s">← %s</a><a href="%s">%s →</a></nav></article>'
                % (c('art'), c('kick'), s.u_ch(it['cslug']), E(it['channel']), self.date(it['published']),
-                  ' · %s' % self.mins(it['dur']) if it.get('dur') else '', E(p['h1']), c('dek'), E(it['summary']), c('fig'), media,
+                  ' · %s' % self.mins(it['dur']) if it.get('dur') else '', E(p['h1']), c('dek'), E(it['dek']), c('fig'), media,
                   c('tagl'), tags, E(it['plot_head']), body, notes, subs, c('pn'), p['prev'][0], E(p['prev'][1]), p['next'][0], E(p['next'][1])))
         rel = '<section class="%s"><h2>相关推荐</h2><div class="%s">%s</div></section>' % (c('sect'), c('cols'), ''.join(self.story(x) for x in p['related'][:6]))
         return art + rel, self.further(p['related'][:5]) + self.topics()

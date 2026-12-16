@@ -68,7 +68,7 @@ class Folio(Skeleton):
                '<nav class="%s" aria-label="上下篇"><a href="%s">%s</a><a href="%s">%s</a></nav></article>'
                % (c('piece'), c('media'), media, E(p['h1']), c('by'), s.u_ch(it['cslug']), E(it['channel']), self.date(it['published']),
                   '　'.join('<a href="%s">%s</a>' % (s.u_tag(g), E(g)) for g in it['genres']), '　%s' % self.mins(it['dur']) if it.get('dur') else '',
-                  c('sub'), E(it['summary']), subs, E(it['plot_head']), body, notes, c('pn'), p['prev'][0], E(p['prev'][1]), p['next'][0], E(p['next'][1])))
+                  c('sub'), E(it['dek']), subs, E(it['plot_head']), body, notes, c('pn'), p['prev'][0], E(p['prev'][1]), p['next'][0], E(p['next'][1])))
         rel = '<section class="%s"><h2>相关推荐</h2>%s</section>' % (c('part'), self.gallery(p['related'][:6]))
         return art + rel, self.index_aside()
 

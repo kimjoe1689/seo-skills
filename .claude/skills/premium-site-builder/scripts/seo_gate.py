@@ -25,6 +25,12 @@
  17. 品类用词：影视/视频/短剧/动漫站（非漫画站）任何页面不得出现「延伸阅读」
  18. 标题病句：每页 <title>、<h1>、meta keywords 不得出现「免费观看在线观看」「在线视频在线观看」「下载在线观看」这类叠词
  19. 首页播放器：非漫画站首页必须有 <video>（poster/controls/playsinline/preload=metadata）、mp4 文件存在且非空，并有 VideoObject
+ 20. 黄金 100 字：作品页 H1 之后正文前 100 字内必须出现作品名（先说清“是什么”，再讲故事）
+ 21. H2 承接搜索意图：作品页正文至少 3 个 H2，其中至少 2 个带作品名（剧情 / 怎么看），不是只有“内容简介”这类泛标题
+ 22. Meta 描述：作品/频道/专题页 80–150 字；任何页面不得与 <title> 相同；全站 description 不得重复
+ 23. 标题党：title / H1 / H2 不得出现「震惊」「疯传」「太绝了」「炸裂」「塌房」「惊呆」「速看」等没人搜的情绪词
+ 24. 堆词：meta keywords ≤12 个且不重复；作品页 <main> 里作品名出现 ≤8 次，单段不超过 2 次
+ 25. 锚文本：站内链接不得用「点这里 / 点击这里 / 点此」这类无意义锚文本（锚文本应是目标页的核心词）
 """
 import argparse
 import datetime as _dt
@@ -109,6 +115,9 @@ def iso_sec(d):
         return None
     h, mi, s = m.groups()
     return int(h or 0) * 3600 + int(mi or 0) * 60 + float(s or 0)
+
+
+CLICKBAIT = re.compile(r'震惊|疯传|太绝了|炸裂|塌房|惊呆|速看|必看|不看后悔')
 
 
 def check(site, host, root=None, today=None):
@@ -310,6 +319,61 @@ def check(site, host, root=None, today=None):
         bad = sorted({w for t in tdk for w in C.awkward(_h.unescape(re.sub(r'<[^>]+>', '', t)))})
         if bad:
             errs.append('%s 标题/H1/关键词出现叠词病句 %s' % (url, '、'.join(bad)))
+    # 20–25 on-page rules (SEO 实战教材：核心词前置、黄金 100 字、H2 承接搜索意图、Meta 80–120 字、不堆词、锚文本)
+    descs = {}
+    for url, f in sorted(pages.items()):
+        raw = f.read_text(encoding='utf-8')
+        un = lambda x: _h.unescape(re.sub(r'<[^>]+>', '', x)).strip()  # noqa: E731
+        title = un((re.findall(r'<title>(.*?)</title>', raw, re.S) or [''])[0])
+        dm = re.search(r'<meta name="description" content="([^"]*)"', raw)
+        desc = _h.unescape(dm.group(1)) if dm else ''
+        noindex = 'noindex' in raw.split('</head>', 1)[0]
+        if desc and not noindex:
+            if desc == title:
+                errs.append('%s description 与 title 相同' % url)
+            if desc in descs:
+                errs.append('%s description 与 %s 重复' % (url, descs[desc]))
+            descs.setdefault(desc, url)
+        is_detail = bool(re.fullmatch(r'/(video|drama|comic)/[^/]+/', url))
+        if (is_detail or url.startswith(('/channel/', '/tag/'))) and not 80 <= len(desc) <= 150:
+            errs.append('%s description %d 字（作品/频道/专题页应 80–150 字）' % (url, len(desc)))
+        heads = [title] + [un(x) for x in re.findall(r'<h[12][^>]*>(.*?)</h[12]>', raw, re.S)]
+        bait = sorted({m for h in heads for m in CLICKBAIT.findall(h)})
+        if bait:
+            errs.append('%s 标题/H1/H2 出现情绪词 %s（核心词前置，情绪词没人搜）' % (url, '、'.join(bait)))
+        km = re.search(r'<meta name="keywords" content="([^"]*)"', raw)
+        if km:
+            kws = [k.strip() for k in _h.unescape(km.group(1)).split(',') if k.strip()]
+            if len(kws) > 12 or len(set(kws)) != len(kws):
+                errs.append('%s meta keywords %d 个或有重复（应 ≤12 个且不重复）' % (url, len(kws)))
+        for a in re.findall(r'<a\b[^>]*>(.*?)</a>', raw, re.S):
+            if re.fullmatch(r'\s*(点这里|点击这里|点此|点我|click here)\s*', un(a), re.I):
+                errs.append('%s 锚文本「%s」无意义（应写目标页的核心词）' % (url, un(a)))
+                break
+        if not is_detail:
+            continue
+        crumbs = [o for o in re.findall(r'<script type="application/ld\+json">(.*?)</script>', raw, re.S) if 'BreadcrumbList' in o]
+        try:
+            work = json.loads(crumbs[0])['itemListElement'][-1]['name']
+        except (IndexError, KeyError, ValueError):
+            errs.append('%s 缺少面包屑 BreadcrumbList，无法确定作品名' % url)
+            continue
+        mm = re.search(r'<main\b.*?</main>', raw, re.S)
+        main = mm.group(0) if mm else raw
+        after = main.split('</h1>', 1)[1] if '</h1>' in main else main
+        body = ' '.join(un(re.sub(r'<(script|style)\b.*?</\1>', ' ', after, flags=re.S)).split())
+        if work not in body[:100]:
+            errs.append('%s 正文前 100 字没有出现作品名「%s」（黄金 100 字要先点题）' % (url, work))
+        h2 = [un(x) for x in re.findall(r'<h2[^>]*>(.*?)</h2>', main, re.S)]
+        if len(h2) < 3 or sum(work in h for h in h2) < 2:
+            errs.append('%s H2 %d 个、带作品名 %d 个（应 ≥3 个且 ≥2 个带作品名）' % (url, len(h2), sum(work in h for h in h2)))
+        vis = un(re.sub(r'<(script|style)\b.*?</\1>', ' ', main, flags=re.S))
+        if vis.count(work) > 8:
+            errs.append('%s 正文里作品名出现 %d 次（>8 像堆词）' % (url, vis.count(work)))
+        for para in re.findall(r'<p\b[^>]*>(.*?)</p>', main, re.S):
+            if un(para).count(work) > 2:
+                errs.append('%s 单段里作品名出现 %d 次（像堆词）' % (url, un(para).count(work)))
+                break
     ab = pages.get('/about/')
     if not ab:
         errs.append('缺少关于本站页 /about/')

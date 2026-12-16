@@ -16,6 +16,7 @@
   4. 自动调用 verify_live（服务器端）：200、标题精确匹配、图片/MP4 200 且 >0、站内死链抽查
 """
 import argparse
+import datetime as _dt
 import io
 import json
 import re
@@ -201,6 +202,9 @@ def main():
         print('%-32s %-8s %s%s' % (x['domain'], res['status'], res['detail'], '' if not na else '  免广告=%s %s' % na))
     dump_json(bdir / ('atomic_deploy_%s.json' % ts), {'preflight': report, 'deploy': results, 'stderr': r.stderr.decode('utf-8', 'replace')[-2000:]})
     good = [x for x in ok if results.get(x['domain'], {}).get('status') == 'OK']
+    if good:  # publish record + 24h/72h/7d review dates (append-only, first-seen time kept)
+        import publish_log
+        publish_log.run(bdir, good, _dt.datetime.now().strftime('%Y-%m-%d %H:%M'))
     if good and not opt.skip_verify and not opt.no_reload:
         print('---- 闭环验收 ----')
         v = subprocess.run([sys.executable, str(HERE / 'verify_live.py'), '--batch', opt.batch,
