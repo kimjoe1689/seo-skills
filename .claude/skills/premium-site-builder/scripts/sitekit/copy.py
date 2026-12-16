@@ -256,7 +256,11 @@ def work_noun(site):
 
 def lead(site, it):
     """「黄金 100 字」 opening of a work page: who/what first (work title + channel + genre + kind),
-    then one line of the story, then what this page gives. The work title is always in the first sentence."""
+    then one line of the story, then what this page gives. The work title is always in the first sentence.
+    Hand-written copy (it['hl'] present, summary containing 《title》) is used as is: a shared sentence frame
+    around it would repeat on every page of every site (dup_check flags it)."""
+    if it.get('hl') and '《%s》' % it['title'] in (it.get('summary') or ''):
+        return it['summary'].strip()
     g = (it.get('genres') or site['genres'] or [''])[0]
     first = re.split(r'(?<=[。！？])', (it.get('summary') or '').strip())[0].strip()
     s = '《%s》是%s「%s」频道的一部%s%s。' % (it['title'], site['name'], it['channel'], g, work_noun(site))
@@ -277,6 +281,11 @@ def item_notes(site, it):
     """Return list of (heading, [paragraphs]) for an item, with order and wording varying per item."""
     r = rng(site['domain'], it['id'], 'notes')
     pos = site['positioning']
+    if it.get('hl') and it.get('tip'):  # hand-written per work: no bank sentences that recur across pages and sites
+        secs = [(r.choice(HEADS['hl']), list(it['hl'])), (r.choice(HEADS['read' if site['type'] == 'comic' else 'play']), [it['tip']])]
+        if r.random() < 0.5:
+            secs.reverse()
+        return r.choice(HEADS['plot']), secs
     asp = r.sample(HL_ASPECT[pos], 2)
     hl = [r.choice(HL_OPEN).format(a=asp[0]) + '其次是' + asp[1] + '。',
           r.choice(HL_GENRE).format(g=(it.get('genres') or site['genres'])[0])]

@@ -239,7 +239,7 @@ def pages(s):
         if v:
             ld.append(s.ld_video(it['title'], cut(it['summary'], 160), it['img'], v['src'], it.get('dur'), it['published']))
         P.append(dict(kind='detail', url=it['href'], title='%s｜%s' % (L, it['title']), h1='%s｜%s' % (L, it['title']),
-                      desc=meta_desc(L, it['dek'], it['summary']), item=it, related=others[:8], prev=prev, next=nxt, video=v,
+                      desc=meta_desc(L, it['dek'], it['summary'] if it['dek'] != it['summary'] else it['body'].split('\n\n')[0]), item=it, related=[dict(x, summary='%s · %s' % ((x.get('genres') or [''])[0], x['channel'])) for x in others[:8]], prev=prev, next=nxt, video=v,
                       image=it['img'], keywords=[it['title']] + it['genres'] + [it['channel'], s.fields[0]], ld=ld, date=it['modified']))
         for j, sb in enumerate(it['subs']):
             pv = (it['subs'][j - 1]['url'], it['subs'][j - 1]['label']) if j else (it['href'], '返回作品')

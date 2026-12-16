@@ -26,6 +26,8 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 | `nginx_conf.py` | 生产级 vhost 模板（sendfile/tcp_nopush/keepalive/open_file_cache、gzip+按需 brotli、媒体 30d immutable + Range、柔和限流）+ 离线结构检查 |
 | `stage_check.py` | 发布前自检（本机和服务器暂存目录各跑一次）：死链、媒体存在且 >0、无盗链、video 属性、HTML/CSS 结构、上传完整性 |
 | `deploy_atomic.py` + `remote/atomic_deploy.sh` | 原子发布：默认只预演；`--apply` 才连服务器。逐站换 vhost 并 nginx -t（失败只回滚该站），目录原子交换，统一 HUP 一次，上线后非 200 自动回滚 |
+| `synopsis_check.py` + `apply_synopsis.py` | 逐篇手写作品文案（`建站批量/synopsis/out/<域名>.json`：summary 含《作品名》、body ≥380 字、2 句看点 hl、1 句观看/阅读建议 tip、分集/章节 beats）的检查与合并：先 `synopsis_check.py` 0 问题（字数、禁用词、漫画站不许影视词、与全部已写文案无连续 10 字重复），再 `apply_synopsis.py --content <content.json…>` 写进内容文件（留 .bak_handwritten）。有手写文案时作品页导语直接用 summary、看点/观看说明用 hl/tip，不再套共用句式 |
+| `dup_check.py` | 重复度门禁（同站 + 跨站，每次建完必跑）：作品页正文按段落去掉作品名/频道名/站名后，两部作品有连续 ≥10 个相同汉字即算重复片段（换人名也查得出）；封面按 sha256 + ffmpeg dHash（重新压缩/缩放也查得出），同一张图出现在两部作品上即不通过。`--sites 建站批量/batch_NN/sites --json out.json`，默认 0 容忍，退出码 1 不得部署 |
 | `publish_log.py` | 发布记录 + 24h/72h/7d 复盘表（`batch_NN/publish_log.csv`，每个 sitemap URL 一行，只追加、不改首次上线时间）；`deploy_atomic.py` 上线后自动调用 |
 | `noad_hosts.py` | 服务器 s2s 免广告名单：查（是否在名单、手机页是否与电脑页一致）/ `--apply` 补名单 + nginx -t + reload + 复查；给以前部署的站补漏用 |
 | `verify_live.py` | 部署后闭环验收：nginx -t、（授权时）平滑重载、200、标题精确匹配、媒体 200 且 >0、MP4 Range 206、JS/CSS 200 与内联脚本/JSON-LD 语法、死链抽查、`--load` 并发压测无 5xx |
@@ -170,3 +172,8 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 - **不造假（提示词里的“评价/统计/更新动态”按下面处理，不要改回去）**：统计区只写产品能力（清晰度档位、倍速、支持端…），不写用户数、下载量、好评率；“评价”位改为 3 张使用场景卡（A/B/C 头像 + 场景名 + 描述，标明“示例”），不编人名、不打五星、不出 Review/AggregateRating 结构化数据；更新动态不带日期，不回填历史日期。功能和 FAQ 文案是通用的直播应用描述，品牌实际不具备的功能（如连麦、付费内容规则）要在 `FEATURES`/`FAQ` 里删掉或改写。
 - `landing_gate.py` 逐页检查 11 类问题（开头结尾、占位残留、CDN、SEED/THEME 一致、TDK 格式、placehold/picsum 格式、导航透明与四字词锚点、Hero 底色与 pt-32、版块顺序与 3 场景卡/4 FAQ 与 FAQPage 一致、白字对比度、备案与虚构评分与文案黑名单），并跨页查 SEED、title 重复。
 
+## 12. 内容去重（运营复查要求，2026-12-16 起每次建站必做）
+- 背景：句库拼装的简介整篇相似度能过 0.25，但同一句话（只换人名）出现在几十个站上，运营一眼就能看出“就换了个名字”。所以**不再用句库直接出正式简介**，句库只作结构参考。
+- 每部作品的 summary / body / 看点 / 观看建议 / 分集梗概逐篇手写（可由多个子任务并行写，每批跑 `synopsis_check.py` 直到 0 问题），`apply_synopsis.py` 合并进内容文件，再构建。
+- 构建后必须跑 `dup_check.py --sites <本批 sites> <其他在线站的 build>`：作品页正文与已上线全部站点比对，0 重复片段、0 重复封面才可部署。
+- 同站图片不得重复：每部作品独立封面（及视频站独立短片）。`--allow-dup-media` 只给素材未补齐时临时重发旧站用，汇报里必须列出；新批次不得使用。

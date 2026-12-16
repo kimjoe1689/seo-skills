@@ -120,7 +120,7 @@ class SiteModel:
                 titles.add(t)
                 if han(it.get('body')) < 380:
                     E.append('「%s」正文汉字 %d < 380' % (t, han(it.get('body'))))
-                for part in [it.get('title'), it.get('summary'), it.get('body')] + [e.get('text') for e in (it.get('episodes') or it.get('chapters') or [])]:
+                for part in [it.get('title'), it.get('summary'), it.get('body'), it.get('tip')] + list(it.get('hl') or []) + [e.get('text') for e in (it.get('episodes') or it.get('chapters') or [])]:
                     hits += C.scan(part or '')
                 d = dict(it, channel=ch['name'], cslug=ch['slug'], href='/%s/%s/' % (self.type, it.get('id')))
                 cov = self.assets / it.get('cover', '')
