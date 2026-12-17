@@ -10,6 +10,7 @@
 The generator itself (拼站程序) lives outside this repo; this module only encodes the rules so every batch is checked
 the same way. Items of the 2026-12-11 prompt that are NOT enforced as written (see SKILL.md §13): user-review blocks
 are editorial notes (no invented users / stars / Review JSON-LD); footer update time and © year are real, never random.
+The bare domain is not a second site: it 301s to https://www.<domain> (owner decision 2026-12-17).
 """
 import argparse
 import datetime as _dt
