@@ -28,6 +28,13 @@ FALSE_CLAIMS_RE = re.compile(r'(正版|官方授权|院线原片|蓝光原盘|�
 # worn-out plot devices that were stamped across many sites by the old fill-in-the-name story banks: never again
 STALE_TROPES = ['匿名电话', '十年前的秘密', '准备了一整晚的告白', '外婆唱片店', '外婆的老唱片店']
 STALE_RE = re.compile('|'.join(re.escape(x) for x in STALE_TROPES))
+# late-night / private / suggestive wording that makes a video site read as adult content (operator feedback 2026-12-16).
+# Words inside the site's own keyword line (e.g. a brand like 「午夜视频」「私人影视」) are the operator's and are exempt.
+SUGGESTIVE = ['深夜', '午夜', '半夜', '夜色', '私密', '私人', '私藏', '私房', '暧昧', '撩', '偷拍', '裸', '成人', '情色', '色情',
+              '诱惑', '性感', '约炮', '激情', '寂寞', '福利']
+# word-boundary guards for innocent compounds: 角色情绪 / 表情色彩 / 长大成人、成人礼 / 福利院
+_GUARD = {'色情': '(?<!角)色情(?!绪)', '情色': '(?<![表神])情色(?![彩调])', '成人': '(?<!长大)成人(?!礼)', '福利': '福利(?!院)'}
+SUGGESTIVE_RE = re.compile('|'.join(_GUARD.get(w, w) for w in SUGGESTIVE))
 # clumsy stacked keywords in titles/H1/keywords: 「免费观看在线观看」「在线视频在线观看」「下载在线观看」「在线观看在线观看」
 AWKWARD_RE = re.compile(r'(免费观看|在线视频|视频下载|下载|在线观看|在线看|在线)(在线观看|在线看|免费观看)')
 
@@ -47,10 +54,13 @@ def awkward(text):
     return [m.group(0) for m in AWKWARD_RE.finditer(text or '')]
 
 
-def scan(text):
-    """Return list of (match, context) for leaked prompt/instruction text, unsupported claims and stale tropes."""
+def scan(text, brand=()):
+    """Return list of (match, context) for leaked prompt/instruction text, unsupported claims, stale tropes and
+    suggestive wording; strings in `brand` (the site's own keyword line / name) are masked before the scan."""
     out = []
-    for rx in (LEAK_RE, FALSE_CLAIMS_RE, STALE_RE):
+    for b in sorted((x for x in brand if x), key=len, reverse=True):
+        text = (text or '').replace(b, '\u3000' * len(b))
+    for rx in (LEAK_RE, FALSE_CLAIMS_RE, STALE_RE, SUGGESTIVE_RE):
         for m in rx.finditer(text or ''):
             s = max(0, m.start() - 12)
             out.append((m.group(0), (text[s:m.end() + 12]).replace('\n', ' ')))

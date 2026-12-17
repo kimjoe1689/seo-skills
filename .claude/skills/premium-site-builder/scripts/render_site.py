@@ -390,7 +390,7 @@ def render(opt):
     for u, h in docs.items():
         txt = _re.sub(r'<style\b.*?</style>|<script(?![^>]*ld\+json)\b.*?</script>', ' ', h, flags=_re.S)
         txt = _re.sub(r'<[^>]+?(?:alt|content|title|aria-label)="([^"]*)"[^>]*>', r' \1 ', txt)
-        leaks += ['%s「%s」…%s…' % (u, w, ctx) for w, ctx in C.scan(_re.sub(r'<[^>]+>', ' ', txt))]
+        leaks += ['%s「%s」…%s…' % (u, w, ctx) for w, ctx in C.scan(_re.sub(r'<[^>]+>', ' ', txt), s.brand)]
     if leaks:
         _rmtree(tmp)
         raise SystemExit('成品页面命中穿帮词/不实宣称 %d 处，未出站：\n  %s' % (len(leaks), '\n  '.join(leaks[:10])))

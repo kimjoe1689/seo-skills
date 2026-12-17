@@ -72,12 +72,16 @@ class SiteModel:
         self.today = today or _dt.date.today().isoformat()
         self.errors = []
         self.line = content['line']
+        # the operator's own keyword line / brand: exempt from the suggestive-word list (C.SUGGESTIVE)
         self.fields = []
         for f in re.split(r'[|,，]\s*', self.line):
             f = f.strip()
             if f and f not in self.fields:
                 self.fields.append(f)
         self.name = content['name']
+        # the operator's own keyword line / brand (and each of its segments): exempt from C.SUGGESTIVE
+        self.brand = tuple(x for x in [content.get('home_title'), self.line, content.get('theme'), self.name] + self.fields
+                           + (content.get('home_title') or '').split('-') if x and len(x.strip()) >= 2)
         self.host = content['domain'].lower()
         self.root = (root or root_domain(self.host)).lower()
         self.email = 'contact@' + self.root
@@ -99,7 +103,7 @@ class SiteModel:
                 E.append('缺少字段 ' + k)
         if not ct.get('desc', '').startswith(self.line):
             E.append('desc 必须以完整原行开头')
-        hits = C.scan(json.dumps({k: v for k, v in ct.items() if k not in ('channels',)}, ensure_ascii=False))
+        hits = C.scan(json.dumps({k: v for k, v in ct.items() if k not in ('channels',)}, ensure_ascii=False), self.brand)
         chans, ids, titles = [], set(), set()
         for ch in ct.get('channels') or []:
             if not re.fullmatch(r'[a-z0-9-]+', ch.get('slug', '')):
@@ -121,7 +125,7 @@ class SiteModel:
                 if han(it.get('body')) < 380:
                     E.append('「%s」正文汉字 %d < 380' % (t, han(it.get('body'))))
                 for part in [it.get('title'), it.get('summary'), it.get('body'), it.get('tip')] + list(it.get('hl') or []) + [e.get('text') for e in (it.get('episodes') or it.get('chapters') or [])]:
-                    hits += C.scan(part or '')
+                    hits += C.scan(part or '', self.brand)
                 d = dict(it, channel=ch['name'], cslug=ch['slug'], href='/%s/%s/' % (self.type, it.get('id')))
                 cov = self.assets / it.get('cover', '')
                 if not cov.is_file():
@@ -283,10 +287,10 @@ class SiteModel:
             ph, notes = C.item_notes(info, it)
             it['plot_head'], it['notes'] = C.item_heads(info, it, ph, notes)
             it['dek'] = C.lead(info, it)
-            for w, ctx in C.scan(it['dek']):
+            for w, ctx in C.scan(it['dek'], self.brand):
                 self.errors.append('%s 导语命中黑名单「%s」' % (it['title'], w))
         for q, a in self.faq:
-            for w, ctx in C.scan(q + a):
+            for w, ctx in C.scan(q + a, self.brand):
                 self.errors.append('FAQ 命中黑名单「%s」' % w)
         self.info = info
 

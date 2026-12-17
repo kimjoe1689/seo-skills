@@ -120,6 +120,20 @@ def iso_sec(d):
 CLICKBAIT = re.compile(r'震惊|疯传|太绝了|炸裂|塌房|惊呆|速看|必看|不看后悔')
 
 
+def site_brand(home):
+    """The site's own keyword line and name (home H1 / og:site_name / <title> parts): exempt from C.SUGGESTIVE."""
+    if not home:
+        return ()
+    raw = home.read_text(encoding='utf-8')
+    out = [m for m in re.findall(r'<h1\b[^>]*>(.*?)</h1>', raw, re.S)]
+    out += re.findall(r'property="og:site_name" content="([^"]+)"', raw)
+    t = re.findall(r'<title>(.*?)</title>', raw, re.S)
+    out += [x for x in re.split(r'\s*[|\-_]\s*', t[0])] if t else []
+    out = [re.sub(r'<[^>]+>', '', x).strip() for x in out]
+    out += [p for x in out for p in re.split(r'\s*[|-]\s*', x)]
+    return tuple(x for x in out if len(x) >= 2)
+
+
 def check(site, host, root=None, today=None):
     site = Path(site)
     root = root or root_domain(host)
@@ -133,13 +147,14 @@ def check(site, host, root=None, today=None):
     base = 'https://%s' % host
     import media_manifest
     vids, faq_ok, tag_pages = 0, False, []
+    brand = site_brand(pages.get('/'))
     for url, f in sorted(pages.items()):
         raw = f.read_text(encoding='utf-8')
         p = Page()
         p.feed(raw)
         p.close()
         blob = ' '.join([p.visible, ' '.join(p.alts), ' '.join(p.metas.values())] + p.ld)
-        for w, ctx in C.scan(blob):
+        for w, ctx in C.scan(blob, brand):
             errs.append('%s 穿帮/违规文案「%s」: …%s…' % (url, w, ctx))
         for m in re.findall(r'[\w.+-]+@[\w-]+(?:\.[\w-]+)+', raw):
             if m.lower() != 'contact@' + root:

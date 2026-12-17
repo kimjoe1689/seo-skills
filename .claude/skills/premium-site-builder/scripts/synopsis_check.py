@@ -105,7 +105,7 @@ def main():
                 if not 12 <= han(b) <= 50:
                     P('beats 每条 12–50 汉字：%s' % b[:20])
             alltext = '\n'.join([sm, body, tip] + list(hl) + list(beats))
-            for rx, why in ((C.LEAK_RE, '穿帮/助手口吻'), (C.FALSE_CLAIMS_RE, '不实宣称'), (C.STALE_RE, '旧梗'), (CLICKBAIT, '标题党/违规词'), (PLACEHOLDER, 'check_site 会当成占位文本'),
+            for rx, why in ((C.LEAK_RE, '穿帮/助手口吻'), (C.FALSE_CLAIMS_RE, '不实宣称'), (C.STALE_RE, '旧梗'), (CLICKBAIT, '标题党/违规词'), (PLACEHOLDER, 'check_site 会当成占位文本'), (C.SUGGESTIVE_RE, '深夜/私密类暧昧词'),
                             (VAGUE_TIME, '不要写时长')):
                 m = rx.search(alltext)
                 if m:

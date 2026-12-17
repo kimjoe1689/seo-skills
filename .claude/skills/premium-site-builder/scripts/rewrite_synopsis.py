@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sitekit import copy as C  # noqa: E402
 from sitekit import story as ST  # noqa: E402
 
-TIMES = ['清晨', '午后', '傍晚', '深夜', '雨天', '周末的上午', '入夜后', '凌晨']
+TIMES = ['清晨', '午后', '傍晚', '夜里', '雨天', '周末的上午', '入夜后', '凌晨']
 
 
 def site_type(ct):
