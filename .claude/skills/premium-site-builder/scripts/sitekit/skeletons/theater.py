@@ -106,7 +106,7 @@ class Theater(Skeleton):
     def page_sub(self, p):
         c, it, sb = self.c, p['item'], p['sub']
         if sb.get('media'):
-            stage = '<div class="%s">%s</div>' % (c('screen'), self.video_tag('vid', sb['media'], it['img'], sb.get('vw'), sb.get('vh'), sb['label']))
+            stage = '<div class="%s">%s</div>' % (c('screen'), self.video_tag('vid', sb['media'], sb.get('img') or it['img'], sb.get('vw'), sb.get('vh'), sb['label']))
         else:
             stage = '<div class="%s">%s</div>' % (c('reader'), ''.join(
                 self.img('page', pg['url'], '%s %s 第%d页' % (it['title'], sb['label'], j + 1), pg['w'], pg['h'], j > 0) for j, pg in enumerate(sb['pages'])))

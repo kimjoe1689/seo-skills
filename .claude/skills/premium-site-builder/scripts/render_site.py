@@ -246,11 +246,11 @@ def pages(s):
             nx = (it['subs'][j + 1]['url'], it['subs'][j + 1]['label']) if j + 1 < len(it['subs']) else (it['href'], '返回作品')
             ld = [s.ld_crumbs([(s.name, '/'), (it['title'], it['href']), (sb['label'], sb['url'])])]
             if sb.get('media'):
-                ld.append(s.ld_video('%s %s' % (it['title'], sb['label']), cut(sb['text'], 160), it['img'], sb['media'], sb.get('dur'), it['published']))
+                ld.append(s.ld_video('%s %s' % (it['title'], sb['label']), cut(sb['text'], 160), sb.get('img') or it['img'], sb['media'], sb.get('dur'), it['published']))
             P.append(dict(kind='sub', url=sb['url'], title='%s｜%s｜%s' % (L, it['title'], sb['label']),
                           h1='%s｜%s｜%s' % (L, it['title'], sb['label']), desc='%s｜%s %s：%s' % (L, it['title'], sb['label'], cut(sb['text'], 80)),
-                          item=it, sub=sb, prev=pv, next=nx, image=it['img'], keywords=[it['title'], sb['label']] + it['genres'],
-                          video=dict(src=sb['media'], poster=it['img']) if sb.get('media') else None, ld=ld, date=it['modified']))
+                          item=it, sub=sb, prev=pv, next=nx, image=sb.get('img') or it['img'], keywords=[it['title'], sb['label']] + it['genres'],
+                          video=dict(src=sb['media'], poster=sb.get('img') or it['img']) if sb.get('media') else None, ld=ld, date=it['modified']))
     P.append(dict(kind='faq', url='/faq/', title='%s｜常见问题' % L, h1='%s｜常见问题' % L,
                   desc='%s｜%s常见问题：%s' % (L, s.name, cut('；'.join(q for q, _ in s.faq), 90)), faq=s.faq, image=s.by_date[0]['img'],
                   ld=[faq_ld(s), s.ld_crumbs([(s.name, '/'), ('常见问题', '/faq/')])], date=s.by_date[0]['modified']))

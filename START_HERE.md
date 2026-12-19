@@ -89,4 +89,5 @@ $PY = "C:\Users\kimjo\.local\bin\python3.12.exe"
 
 - 铁律：`docs/00_铁律.md`
 - 新建站：`docs/01_新建站流程.md`
+- **新站默认做单页落地站**（2026-12-19 起）：规则见 `.claude/skills/premium-site-builder/SKILL.md` 第 13 节；只有明确要内页时才做多页站
 - 技能说明：`skill/premium-site-builder/SKILL.md`

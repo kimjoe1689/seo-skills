@@ -82,7 +82,7 @@ class Marquee(Skeleton):
     def page_sub(self, p):
         c, s, it, sb = self.c, self.s, p['item'], p['sub']
         if sb.get('media'):
-            media = '<div class="%s">%s</div>' % (c('frame'), self.video_tag('vid', sb['media'], it['img'], sb.get('vw'), sb.get('vh'), sb['label']))
+            media = '<div class="%s">%s</div>' % (c('frame'), self.video_tag('vid', sb['media'], sb.get('img') or it['img'], sb.get('vw'), sb.get('vh'), sb['label']))
         else:
             media = '<div class="%s">%s</div>' % (c('reader'), ''.join(self.img('pg', g['url'], '%s %s 第%d页' % (it['title'], sb['label'], j + 1), g['w'], g['h'], j > 0)
                                                                     for j, g in enumerate(sb['pages'])))

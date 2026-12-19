@@ -130,10 +130,10 @@ class SiteModel:
                 cov = self.assets / it.get('cover', '')
                 if not cov.is_file():
                     E.append('封面不存在 ' + it.get('cover', ''))
-                d['img'] = '/img/%s%s' % (it.get('id'), cov.suffix.lower() or '.jpg')
+                d['img'] = '/img/%s%s' % (it.get('img_name') or it.get('id'), cov.suffix.lower() or '.jpg')  # img_name: new URL when a cover is replaced (browsers cache /img immutable)
                 d['iw'], d['ih'] = image_dims(cov) if cov.is_file() else (720, 960)
                 subs = []
-                if self.type == 'video' and it.get('media'):
+                if self.type in ('video', 'drama') and it.get('media'):  # drama: optional per-work trailer, so the work page does not reuse episode 1
                     d['media_src'] = it['media']
                 if self.type == 'drama':
                     eps = it.get('episodes') or []
@@ -142,6 +142,11 @@ class SiteModel:
                     for i, e in enumerate(eps):
                         subs.append(dict(url='/drama/%s/episode/chapter-%02d/' % (it['id'], i + 1), label=e.get('label') or '第%d集' % (i + 1),
                                          text=e.get('text') or it.get('summary'), media_src=e.get('media')))
+                        if e.get('poster'):  # this episode's own still, so episode pages do not all repeat the work cover
+                            pp = self.assets / e['poster']
+                            if not pp.is_file():
+                                E.append('分集封面不存在 ' + e['poster'])
+                            subs[-1].update(poster_src=e['poster'], img='/img/%s-e%d%s' % (it['id'], i + 1, pp.suffix.lower() or '.jpg'))
                 if self.type == 'comic':
                     chs = it.get('chapters') or []
                     if len(chs) < 4:
@@ -353,6 +358,8 @@ class SiteModel:
                 (out / 'media').mkdir(exist_ok=True)
                 shutil.copyfile(self.assets / it['media_src'], out / it['media'].lstrip('/'))
             for s in it['subs']:
+                if s.get('poster_src'):
+                    shutil.copyfile(self.assets / s['poster_src'], out / s['img'].lstrip('/'))
                 if s.get('media_src'):
                     (out / 'media').mkdir(exist_ok=True)
                     shutil.copyfile(self.assets / s['media_src'], out / s['media'].lstrip('/'))

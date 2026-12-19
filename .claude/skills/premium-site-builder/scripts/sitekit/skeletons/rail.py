@@ -38,7 +38,10 @@ class Rail(Skeleton):
         top = ('<section class="%s"><article class="%s"><h1>%s</h1><p>%s</p><ul class="%s">%s</ul></article><div class="%s">%s</div></section>'
                % (c('intro'), c('itext'), E(p['h1']), E(s.ct['intro'].split('\n\n')[0]), c('kw'),
                   ''.join('<li><a href="%s">%s</a></li>' % (s.u_tag(g), E(g)) for g in s.genres), c('player'), vid))
-        latest = '<section class="%s"><h2>最近更新</h2>%s</section>' % (c('blk'), self.wall(s.by_date[:9]))
+        # text rows, not a second wall: every cover already shows once in its channel section below (no repeated picture on the page)
+        rows = ''.join('<li><a href="%s">%s</a><span>%s · %s</span></li>' % (it['href'], E(it['title']), E(it['channel']), self.date(it['published']))
+                       for it in s.by_date[:9])
+        latest = '<section class="%s"><h2>最近更新</h2><ol class="%s">%s</ol><p><a href="/latest/">全部更新</a></p></section>' % (c('blk'), c('upd'), rows)
         chs = ''.join('<section class="%s"><h2><a href="%s">%s</a></h2>%s</section>' % (c('blk'), s.u_ch(ch['slug']), E(ch['name']), self.wall(ch['items'][:6]))
                       for ch in s.chans)
         qa = ''.join('<dt>%s</dt><dd>%s</dd>' % (E(q), E(a)) for q, a in s.faq)
@@ -76,7 +79,7 @@ class Rail(Skeleton):
     def page_sub(self, p):
         c, s, it, sb = self.c, self.s, p['item'], p['sub']
         if sb.get('media'):
-            media = '<div class="%s">%s</div>' % (c('player'), self.video_tag('vid', sb['media'], it['img'], sb.get('vw'), sb.get('vh'), sb['label']))
+            media = '<div class="%s">%s</div>' % (c('player'), self.video_tag('vid', sb['media'], sb.get('img') or it['img'], sb.get('vw'), sb.get('vh'), sb['label']))
         else:
             media = '<div class="%s">%s</div>' % (c('reader'), ''.join(self.img('page', g['url'], '%s %s 第%d页' % (it['title'], sb['label'], j + 1), g['w'], g['h'], j > 0)
                                                                     for j, g in enumerate(sb['pages'])))
