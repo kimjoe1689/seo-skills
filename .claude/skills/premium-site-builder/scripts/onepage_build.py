@@ -14,7 +14,9 @@ site.json (UTF-8):
     "pool": "D:/素材池/batchNN/items/av.example.com",              # images: <id>.jpg + <id>-*.jpg per work
     "images": {"v01": ["a.jpg", "b.jpg"]},     # optional explicit images per work (overrides pool)
     "feature": "v16",                          # optional work for the hero player poster
-    "favicon": "path/favicon.ico",             # optional; default: a generated 1-colour ico is not made, copy required
+    "favicon": "auto",                         # "auto"（默认）= 品牌首字 + 主色圆角方块（需 Pillow + 中文粗体字体）；或给 .ico 路径
+    "favicon_char": "黄",                       # optional; default the first character of the brand
+    "font": "C:/Windows/Fonts/msyhbd.ttc",     # optional; bold CJK font for the favicon
     "tongji": "32-hex baidu id"                # optional; only written with --stage full
     "slot": 0                                  # optional; fixes the rotation (0 = 米色调色板、页尾左介绍右三列、首屏图在右)
   }
@@ -195,10 +197,14 @@ class Page:
         if self.out.exists():
             shutil.rmtree(self.out, onexc=lambda fn, p, e: (os.chmod(p, 0o777), fn(p)))
         (self.out / 'img').mkdir(parents=True)
-        fav = self.cfg.get('favicon')
-        if not fav or not Path(fav).is_file():
-            sys.exit('缺少 favicon（site.json 的 favicon，可用 render_site 生成的 favicon.ico）')
-        shutil.copy2(fav, self.out / 'favicon.ico')
+        fav = self.cfg.get('favicon') or 'auto'
+        if fav == 'auto':
+            self.make_favicon()
+        elif Path(fav).is_file():
+            shutil.copy2(fav, self.out / 'favicon.ico')
+        else:
+            sys.exit('favicon 不存在：' + fav)
+        self.fv = hashlib.sha1((self.out / 'favicon.ico').read_bytes()).hexdigest()[:8]  # ?v= so browsers drop a cached old icon
         title, desc = self.title_desc()
         B, n_b = self.brand, len(self.brand)
         g = self.genres
@@ -297,21 +303,59 @@ class Page:
         page = ('<!DOCTYPE html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
                 '<meta http-equiv="Cache-Control" content="no-transform" />\n<meta http-equiv="Cache-Control" content="no-siteapp" />\n'
                 '<title>%s</title>\n<meta name="description" content="%s">\n<meta name="keywords" content="%s">\n'
-                '<link rel="canonical" href="https://%s/">\n<link rel="icon" href="/favicon.ico">\n'
+                '<link rel="canonical" href="https://%s/">\n<link rel="icon" href="/favicon.ico?v=%s" sizes="48x48">\n%s'
                 '<meta property="og:title" content="%s">\n<meta property="og:description" content="%s">\n<meta property="og:url" content="https://%s/">\n'
                 '<style>%s</style>\n%s\n%s</head>\n<body>\n'
-                '<header class="tp" id="top"><a class="lg" href="/"><img src="/favicon.ico" alt="%s" width="32" height="32"><span>%s</span></a><nav>%s</nav></header>\n'
+                '<header class="tp" id="top"><a class="lg" href="/"><img src="%s" alt="%s" width="32" height="32"><span>%s</span></a><nav>%s</nav></header>\n'
                 '<main>%s</main>\n%s\n</body>\n</html>\n'
-                % (E(title), E(desc), E(kw), self.host, E(title), E(desc), self.host, self.css(),
+                % (E(title), E(desc), E(kw), self.host, self.fv, ('<link rel="icon" href="/favicon.svg?v=%s" type="image/svg+xml">\n<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=%s">\n' % (self.fv, self.fv)
+                   if getattr(self, 'icons', False) else ''), E(title), E(desc), self.host, self.css(),
                    ''.join('<script type="application/ld+json">%s</script>' % json.dumps(x, ensure_ascii=False, indent=1) for x in ld), tj,
-                   E(B), E(B), ''.join('<a href="#%s">%s</a>' % (a, E(n)) for a, n in nav), ''.join(body), foot))
+                   self.logo, E(B), E(B), ''.join('<a href="#%s">%s</a>' % (a, E(n)) for a, n in nav), ''.join(body), foot))
         (self.out / 'index.html').write_text(page, encoding='utf-8', newline='\n')
         print('OK %s | %s | 图片 %d 张（每张一次）| %d 字节' % (self.out / 'index.html', title, len(self.used), len(page.encode())))
 
+    FONTS = ['C:/Windows/Fonts/msyhbd.ttc', 'C:/Windows/Fonts/simhei.ttf', 'C:/Windows/Fonts/NotoSansSC-VF.ttf',
+             '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc', '/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc',
+             '/System/Library/Fonts/PingFang.ttc']
+
+    def make_favicon(self):
+        """Brand's first character, white on the palette accent, rounded square → favicon.ico (16/32/48),
+        apple-touch-icon.png (180), favicon.svg. Readable in a browser tab, unlike a hash pattern."""
+        try:
+            from PIL import Image, ImageDraw, ImageFont
+        except ImportError:
+            sys.exit('favicon=auto 需要 Pillow（pip install pillow），或在 site.json 给 favicon 文件路径')
+        ch = self.cfg.get('favicon_char') or self.brand[0]
+        font = next((f for f in [self.cfg.get('font')] + self.FONTS if f and Path(f).is_file()), None)
+        if not font:
+            sys.exit('找不到中文粗体字体，请在 site.json 的 font 指定')
+        ac = self.palette[4]
+        S = 512
+        im = Image.new('RGBA', (S, S), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        d.rounded_rectangle((0, 0, S - 1, S - 1), radius=S // 5, fill=ac)
+        f = ImageFont.truetype(font, int(S * .7))
+        x0, y0, x1, y1 = d.textbbox((0, 0), ch, font=f)
+        d.text(((S - (x1 - x0)) / 2 - x0, (S - (y1 - y0)) / 2 - y0), ch, font=f, fill='white')
+        im.save(self.out / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
+        bgc = Image.new('RGBA', (S, S), ac)  # apple-touch: opaque, iOS rounds the corners itself
+        bgc.alpha_composite(im)
+        bgc.convert('RGB').resize((180, 180), Image.LANCZOS).save(self.out / 'apple-touch-icon.png', optimize=True)
+        (self.out / 'favicon.svg').write_text(
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="13" fill="%s"/>'
+            '<text x="32" y="33" font-size="44" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central" '
+            'font-family="PingFang SC,Microsoft YaHei,Noto Sans SC,sans-serif">%s</text></svg>\n' % (ac, E(ch)), encoding='utf-8')
+        self.icons = True
+
+    @property
+    def logo(self):
+        return '/apple-touch-icon.png' if getattr(self, 'icons', False) else '/favicon.ico'
+
     def footer(self, nav, rank):
         B = self.brand
-        intro = ('<div class="fa"><p class="fb"><img src="/favicon.ico" alt="%s" width="28" height="28">%s</p><p>%s把原创%s整理成一页片单，按题材和频道找更省事。</p>'
-                 '<p>联系：<a href="mailto:hello@%s">hello@%s</a></p></div>' % (E(B), E(B), E(B), self.noun, self.root, self.root))
+        intro = ('<div class="fa"><p class="fb"><img src="%s" alt="%s" width="28" height="28">%s</p><p>%s把原创%s整理成一页片单，按题材和频道找更省事。</p>'
+                 '<p>联系：<a href="mailto:hello@%s">hello@%s</a></p></div>' % (self.logo, E(B), E(B), E(B), self.noun, self.root, self.root))
         cols = ('<div><h4>频道导航</h4><ul>%s</ul></div><div><h4>热门推荐</h4><ul>%s</ul></div>'
                 '<div><h4>帮助中心</h4><ul><li><a href="#faq">常见问题</a></li><li><a href="#guide">新手指南</a></li><li><a href="#rv">编辑点评</a></li>'
                 '<li><a href="#top">回到顶部</a></li></ul></div>'
@@ -323,8 +367,12 @@ class Page:
         kind = self.slot % 3  # 0 左介绍右三列 / 1 上品牌一行下四列 / 2 全部居中
         return '<footer class="ft f%d">%s%s%s%s</footer>' % (kind, intro, cols, tags, cp)
 
+    @property
+    def palette(self):
+        return PALETTES[self.slot % len(PALETTES)]
+
     def css(self):
-        bg, sf, fg, mu, ac, a2, ln, dk = PALETTES[self.slot % len(PALETTES)]
+        bg, sf, fg, mu, ac, a2, ln, dk = self.palette
         return (':root{--bg:%s;--sf:%s;--fg:%s;--mu:%s;--ac:%s;--a2:%s;--ln:%s;--dk:%s;--r:%dpx}' % (bg, sf, fg, mu, ac, a2, ln, dk, self.rnd.choice([12, 16, 20]))) + CSS
 
 
