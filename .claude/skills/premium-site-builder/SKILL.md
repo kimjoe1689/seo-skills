@@ -18,6 +18,7 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 | `seo_gate.py` | 发布前 SEO/文案门禁（静态）：黑名单与旧梗、邮箱、首页与 /faq/ FAQPage 逐条一致、VideoObject.duration、题材标签 ≥3、规范域、未来日期、播放器位置、同站图片/视频不重复（sha256）、no-transform、/about/ 与 favicon.ico、非漫画站无「延伸阅读」、标题叠词病句、非漫画站首页播放器、黄金 100 字、H2 带作品名、Meta 80–150 字且全站不重复、堆词、标题党情绪词、无意义锚文本 |
 | `rewrite_synopsis.py` + `sitekit/story.py` | 剧情简介生成与跨站查重：按题材 × 站点主题（动作/科幻/港片/日韩/欧美/动漫/AI 脑洞/漫画…）× 叙事视角组合，只改简介不增删作品；任意两篇 4 字片段 Jaccard ≤0.25（人名地点遮掉）才写入 |
 | `landing_page.py` + `landing_gate.py` | **播放器/直播类单页官网**：一个品牌词生成一个单文件 `index.html`（导航/Hero/功能/统计/更新动态/轮播/使用场景/FAQ/CTA/页脚），随机组合按品牌种子固定、同批不重复；`landing_gate.py` 逐页验收（见第 11 节） |
+| `onepage_build.py` | **单页落地站生成器**（第 13 节）：读 `site.json`（域名、关键词、content.json 手写文案、素材池）出一个 `index.html` + `img/*.webp`；标题/描述先按 `onepage` 规则自检，每张图只用一次，配色/首屏左右/页尾摆法批内轮换，视频类装饰播放器（短剧竖屏）、漫画等书架首屏；`--stage bare` 不写统计 |
 | `onepage.py` | **内容型单页落地站**（2026-12-11 规则，见第 13 节）：`plan` 预查关键词（类型/品牌/短品牌/未成年红线/博主待确认），`gate` 逐页验收 + 跨站 6 字片段重复率 |
 | `layout_check.py` + `layout_check.mjs` | 无头浏览器版面验收（本机 Chrome + Node，零依赖）：PC 1440×900 / 手机 390×844，播放器 ≥640、16:9、控制条无遮挡、零重叠、零 JS 报错 |
 | `ip_pool.py` | 探测服务器已用 IP，多 C 段轮询打散分配独立 IP，输出 DNS 记录 |
@@ -181,10 +182,11 @@ description: 精品级静态站批量建站（视频/漫画/AI短剧），以及
 - 同站图片不得重复：每部作品独立封面（及视频站独立短片）。`--allow-dup-media` 只给素材未补齐时临时重发旧站用，汇报里必须列出；新批次不得使用。
 
 ## 13. 内容型单页落地站（2026-12-11 规则，只用于以后的新批次）
-> **新站默认就是单页落地站（负责人 2026-12-19 定）**：用户让“建新站/重新生成一个站”时，默认按本节做单页，不再用 `render_site` 出带频道/作品/分集内页的多页站——即使给的参考站（如 diyizx.cn）本身是多页的，也只参考它的品牌、标题和题材。只有用户明确要内页时才走多页流程。原因：av.host123.me 先按多页做（95 页），被负责人退回「怎么还是做的内页的？」，已改为单页（样例生成器 `建站批量/batch_hg01/tools/hg_onepage.py`，复用手写文案和素材池图片，门禁 `onepage.py gate` 0 错误）。单页站同一张图只出现一次；源站没有 robots.txt 时 Cloudflare 的 `cf_robots_variant` 要为 `off`，否则会自动补一份 robots.txt（200），破坏裸站阶段的 404。
+> **新站默认就是单页落地站（负责人 2026-12-19 定）**：用户让“建新站/重新生成一个站”时，默认按本节做单页，不再用 `render_site` 出带频道/作品/分集内页的多页站——即使给的参考站（如 diyizx.cn）本身是多页的，也只参考它的品牌、标题和题材。只有用户明确要内页时才走多页流程。原因：av.host123.me 先按多页做（95 页），被负责人退回「怎么还是做的内页的？」，已改为单页（`onepage_build.py`，配置样例 `建站批量/batch_hg01/onepage_site.json`，复用手写文案和素材池图片，门禁 `onepage.py gate` 0 错误）。单页站同一张图只出现一次；源站没有 robots.txt 时 Cloudflare 的 `cf_robots_variant` 要为 `off`，否则会自动补一份 robots.txt（200），破坏裸站阶段的 404。
 一个域名 = 一个单页（30~48 张图卡，榜单/编辑点评/常见问题/更新动态/数据栏），由拼站程序批量生成；本仓库用 `onepage.py` 把规则落成预查和门禁。已上线的 99 个站不回改。
 ```powershell
 & $PY $S\onepage.py plan --keys 建站批量\onepage_keys.txt --json 建站批量\onepage_plan.json     # 每行 关键词<Tab>域名
+& $PY $S\onepage_build.py --config 建站批量\batch_NN\onepage\*.json --out 建站批量\onepage_out --stage bare   # 每站一个 site.json，格式见脚本开头
 & $PY $S\onepage.py gate --pages 建站批量\onepage_out --plan 建站批量\onepage_plan.json --stage bare --online-dir <已上线单页站目录>
 ```
 - **流程**：先出 1 个样站给负责人看，点头再量产；每批 10 个域名：预查（`plan`）→ 生成 → `gate` 0 错误 → 部署 → 加免转名单 → https → 线上体检 → 推 TG。交付两份 txt（`https://www.域名`、`https://域名`）。
