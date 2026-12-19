@@ -16,6 +16,7 @@ site.json (UTF-8):
     "feature": "v16",                          # optional work for the hero player poster
     "favicon": "path/favicon.ico",             # optional; default: a generated 1-colour ico is not made, copy required
     "tongji": "32-hex baidu id"                # optional; only written with --stage full
+    "slot": 0                                  # optional; fixes the rotation (0 = 米色调色板、页尾左介绍右三列、首屏图在右)
   }
 content.json: channels[{name, desc, items[{id, title, genres[], summary, hl[], tip, episodes[{label, text}]}]}] —
 the hand-written per-work copy (synopsis_check 0 问题). Needs ≥ 12 works with ≥ 3 images each (cover + stills).
@@ -456,7 +457,7 @@ def main():
     import glob
     files = [f for c in a.config for f in (sorted(glob.glob(c)) or [c])]  # PowerShell does not expand *.json
     cfgs = [json.loads(Path(c).read_text(encoding='utf-8-sig')) for c in files]
-    base = a.slot if a.slot is not None else int(hashlib.sha1(cfgs[0]['host'].encode()).hexdigest()[:8], 16) % 30
+    base = a.slot if a.slot is not None else cfgs[0]['slot'] if 'slot' in cfgs[0] else int(hashlib.sha1(cfgs[0]['host'].encode()).hexdigest()[:8], 16) % 30
     for i, cfg in enumerate(cfgs):
         Page(cfg, a.out, a.stage, i, base).build()
 
