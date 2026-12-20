@@ -30,3 +30,11 @@ id_rsa*
 
 !.gitignore
 !config.example.json
+
+# onepage_v2 运行时账本与产物(各自机器上生成,不进仓库)
+tools/onepage_v2/程序/gen/build/
+tools/onepage_v2/程序/gen/used_combos.json
+tools/onepage_v2/程序/gen/text_ledger.json
+tools/onepage_v2/程序/batch_plan.tsv.bak_*
+tools/onepage_v2/程序/**/*.bak_*
+tools/onepage_v2/素材/

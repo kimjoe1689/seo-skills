@@ -90,4 +90,5 @@ $PY = "C:\Users\kimjo\.local\bin\python3.12.exe"
 - 铁律：`docs/00_铁律.md`
 - 新建站：`docs/01_新建站流程.md`
 - **新站默认做单页落地站**（2026-12-19 起）：规则见 `.claude/skills/premium-site-builder/SKILL.md` 第 13 节；只有明确要内页时才做多页站
+- **单页站批量默认用 V2 拼站程序**（2026-12-20 起）：`tools/onepage_v2/`（Node.js，@ 和 www 两个不同的站，标题 15~20 字、描述 50~70 字、重复率 <10%），用法和收进仓库时改过的地方见 SKILL 第 13.1 节
 - 技能说明：`skill/premium-site-builder/SKILL.md`

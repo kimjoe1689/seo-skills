@@ -1,0 +1,7 @@
+{
+  "ssh": { "host": "你的服务器IP", "port": 22, "user": "root", "key": "C:/Users/你的用户名/.ssh/你的私钥" },
+  "tg": { "token": "", "chat": "" },
+  "chrome": "",
+  "tongjiDefault": "",
+  "spiderPool": false
+}
