@@ -1,0 +1,10 @@
+{
+  "skills": {
+    "premium-site-builder": {
+      "computedHash": "972beed9eb863c2c1fbc22dfb1f274ba1d98d0e9dd08e095c173e8ccfd9ab953",
+      "source": "./skill",
+      "sourceType": "local"
+    }
+  },
+  "version": 2
+}
