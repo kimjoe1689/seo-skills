@@ -173,7 +173,7 @@ function buildCtx(domain, keyword, type, host, avoid, salt) {
 
   // 卡片/榜单/更新(碎片语法,文本唯一度高)
   const cards = []; for (let i = 0; i < 10; i++) cards.push(P.cardItem(flavor, r, pick));
-  const rankItems = []; { const seen = {}; let g = 0; while (rankItems.length < 10 && g++ < 60) { const it = P.cardItem(flavor, r, pick); if (!seen[it.title]) { seen[it.title] = 1; rankItems.push({ title: it.title, score: it.score, rise: it.rise, status: it.status }); } } }
+  const rankItems = []; { const seen = {}; let g = 0; while (rankItems.length < 10 && g++ < 60) { const it = P.cardItem(flavor, r, pick); if (!seen[it.title]) { seen[it.title] = 1; rankItems.push({ title: it.title, score: it.tag, tag: it.tag, genre: it.genre, status: it.status }); } } }
   const uN = T.unit;
   const TODAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10); // 北京时间当天:真实发布日期,不回填
   const dates = [TODAY, TODAY, TODAY, TODAY];

@@ -199,13 +199,14 @@ node gen/plan_next.js 名单.txt --write    # 写进 batch_plan.tsv，10 个一�
 node gen/ship.js 1                        # 预查→建站部署→挂统计→(蜘蛛池免转)→https→体检→视觉自检→推TG
 node gen/bcheck.js 1                      # 自己再复查
 ```
+- **本机出样站（不连服务器）**：`node gen/preview_local.js --out <目录> --portrait D:/素材池/shen45/cover,D:/素材池/shen45_extra --land D:/素材池/shen45/poster 域名:关键词:类型 …`，跟正式流程一样编译 Tailwind、用 `build_landing.js` 把图片本地化成 webp，出 `<目录>/<域名>/{www,at}/index.html`，起一个 127.0.0.1 静态服务就能看。**不要直接打开 `gen/build/**/src.html`**：那是没构建的草稿，样式靠 Tailwind CDN 脚本、图片是 picsum 占位，在禁用脚本或断网时整页没样式（2026-12-20 被当成“效果不行”）。漫画/动漫要加 `--covers <漫画封面目录>`，否则用竖图代替只能看版式。
 - 服务器先跑一次 `服务器端/install.sh`（要 node16+、ffmpeg、python3、宝塔 nginx、acme.sh）；素材包（约 440MB，`images_wl.tar`、`landing_imgs.tar`）不在仓库里，单独下载后放 `tools/onepage_v2/素材/`（已 gitignore）。
 - 程序在 `gen/` 下写账本（`used_combos.json`、`text_ledger.json`、`build/`），用来避开老站的版面和句子，**不要删**；这些也已 gitignore，换机器要连同账本一起拷。
 - 两个 `ship.js` 不能同时跑（会抢 nginx 配置）；Let's Encrypt 同域名 1 小时失败 5 次会锁 1 小时，签不下来先查解析。
 - `config.json` 里 `spiderPool` 只在服务器装了 spider-monitor 时才设 true：此时新站会写进免转名单和 `cc_never_target.txt`（永不当推送目标）。
 - **收进仓库时改过的地方（不要改回原包）**：
   - 去掉编造的评价：评价区改成「编辑点评/看点」，不编用户昵称、不打 ★★★★★、不写「4.8 分 · N 人评价」「N 万人在用」，JSON-LD 不再输出 `AggregateRating`/`Review`；冒充用户口吻的片段（老用户了、用了一阵子、会一直用下去、朋友推荐来的…）会被过滤掉。
-  - 每部作品的「★8.x」评分改成编辑标签（新上/推荐/精选/热门/编辑选）；数据栏只写能力（画质、支持设备、倍速、更新节奏），不写库存量和活跃用户数。
+  - 每部作品的「★8.x」评分改成编辑标签（新上/推荐/精选/热门/编辑选），榜单的「▲31% 本周」热度涨幅改成题材，卡片上按评分算出来的假时长（如 07:23）改成集数；数据栏只写能力（画质、支持设备、倍速、更新节奏），不写库存量和活跃用户数。
   - 更新动态和点评的日期用真实构建日（北京时间当天），不回填固定的过去日期；版权年份只写当年。
   - **TDK 部分转码（45%~65% 汉字转 `&#N;`）整步删除**：转码对排名没有好处，只会让关键词扫描看不到原文，属于规避检测；`gate.js` 改成反过来拦「TDK 里有实体转码」。
 - 原包的「院线新片」等题材词还在句库里，按第 7 节不能写成“院线原片/正版”的宣称；出样站时留意。

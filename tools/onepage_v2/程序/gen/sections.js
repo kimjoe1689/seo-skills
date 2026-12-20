@@ -35,7 +35,7 @@ function cardHTML(ctx, it, slot, alt, variant) {
   const aspect = ctx.img === 'manga' ? 'aspect-[3/4]' : 'aspect-[16/10]';
   if (cv === 'textlist') {
     return `<article class="${p}-card bg-white border border-gray-100 shadow-lg p-5 flex gap-4 items-start">
-        <span class="${p}-grad text-white w-9 h-9 ${p}-rad flex items-center justify-center shrink-0 font-bold">${it.score || '·'}</span>
+        <span class="${p}-grad text-white w-9 h-9 ${p}-rad flex items-center justify-center shrink-0 font-bold">${esc((it.genre || it.title || '·')[0])}</span>
         <div class="min-w-0 flex-1"><h3 class="font-semibold text-gray-900 mb-1">${esc(it.title)}</h3><p class="text-gray-600 text-sm leading-relaxed">${esc(it.blurb)}</p>${metaRow(ctx, it, true)}</div>
       </article>`;
   }
@@ -65,7 +65,7 @@ function heroStats(ctx) {
 // 播放器外观(海报+▶+选集+进度条;不嵌真视频,▶滚到片库)。vertical=短剧竖屏手机框
 function playerCard(ctx, vertical) {
   const p = ctx.prefix;
-  const ep = ctx.cards[0] || { title: ctx.keyword, status: '更新中', score: '9.2' };
+  const ep = ctx.cards[0] || { title: ctx.keyword, status: '更新中', tag: '精选', score: '精选' };
   const r = ctx.r, pad = n => String(n).padStart(2, '0');
   const totMin = 18 + Math.floor(r() * 110), curSec = Math.floor(r() * (totMin * 60));
   const fmt = s => pad(Math.floor(s / 60)) + ':' + pad(s % 60);
@@ -148,7 +148,7 @@ function hero(ctx) {
 </header>`;
   }
   if (ctx.heroVariant === 'rankfirst') {
-    const one = ctx.rankItems[0] || { title: ctx.keyword, score: '9.5', status: '热播中' };
+    const one = ctx.rankItems[0] || { title: ctx.keyword, tag: '精选', score: '精选', status: '热播中' };
     const list = ctx.rankItems.slice(1, 8).map((it, i) => `<li class="flex items-center gap-3 py-2 border-b border-white/10 last:border-0">
           <span class="text-white/55 font-bold w-5 text-center">${i + 2}</span>
           <span class="text-white/90 text-sm flex-1 truncate">${esc(it.title)}</span>
@@ -369,20 +369,20 @@ function rank(ctx) {
   const p = ctx.prefix, items = ctx.rankItems;
   if (ctx.rankVariant === 'medal') {
     const top = items.slice(0, 3).map((it, i) => `<div class="${p}-card bg-white border border-gray-100 shadow-lg overflow-hidden text-center"><div class="${p}-grad text-white py-2 font-bold">NO.${i + 1}</div><div class="${p}-iw">${imed(ctx, 'card', it.title, 'w-full aspect-[16/10] object-cover')}</div><div class="p-4"><div class="font-semibold text-gray-900 text-sm">${esc(it.title)}</div><div class="text-xs text-gray-400 mt-1">${esc(it.status)} · <span class="text-accent font-semibold">${it.tag}</span></div></div></div>`).join('\n      ');
-    const rest = items.slice(3, 8).map((it, i) => `<li class="flex items-center gap-3"><span class="text-gray-400 font-bold w-6 text-center">${i + 4}</span><span class="text-sm text-gray-700 flex-1">${esc(it.title)}</span><span class="text-xs text-green-500">▲${it.rise}%</span></li>`).join('\n        ');
+    const rest = items.slice(3, 8).map((it, i) => `<li class="flex items-center gap-3"><span class="text-gray-400 font-bold w-6 text-center">${i + 4}</span><span class="text-sm text-gray-700 flex-1">${esc(it.title)}</span><span class="text-xs text-gray-400">${esc(it.genre || '')}</span></li>`).join('\n        ');
     return wrap(ctx, 'rank', ctx.prefix + '-soft', `${head2(ctx, ctx.rankName, ctx.secTitles.rank)}
     <div class="grid sm:grid-cols-3 gap-6 mb-8">${top}</div>
     <ul class="grid sm:grid-cols-2 gap-x-10 gap-y-3 max-w-3xl">${rest}</ul>`);
   }
   if (ctx.rankVariant === 'hscroll') {
-    const cards = items.slice(0, 8).map((it, i) => `<div class="${p}-card bg-white border border-gray-100 shadow-lg overflow-hidden shrink-0 w-44"><div class="${p}-iw relative">${imed(ctx, 'card', it.title, 'w-full aspect-[3/4] object-cover')}<span class="absolute top-2 left-2 ${p}-grad text-white text-xs font-bold px-2 py-0.5 rounded-full">${i + 1}</span><span class="absolute bottom-2 right-2 bg-black/55 text-white text-xs px-1.5 py-0.5 rounded">${it.tag}</span></div><div class="p-3"><div class="text-sm font-medium text-gray-900 truncate">${esc(it.title)}</div><div class="text-xs text-green-500 mt-0.5">▲${it.rise}% 本周</div></div></div>`).join('\n      ');
+    const cards = items.slice(0, 8).map((it, i) => `<div class="${p}-card bg-white border border-gray-100 shadow-lg overflow-hidden shrink-0 w-44"><div class="${p}-iw relative">${imed(ctx, 'card', it.title, 'w-full aspect-[3/4] object-cover')}<span class="absolute top-2 left-2 ${p}-grad text-white text-xs font-bold px-2 py-0.5 rounded-full">${i + 1}</span><span class="absolute bottom-2 right-2 bg-black/55 text-white text-xs px-1.5 py-0.5 rounded">${it.tag}</span></div><div class="p-3"><div class="text-sm font-medium text-gray-900 truncate">${esc(it.title)}</div><div class="text-xs text-gray-400 mt-0.5">${esc(it.genre || '')}</div></div></div>`).join('\n      ');
     return wrap(ctx, 'rank', '', `${head2(ctx, ctx.rankName, ctx.secTitles.rank)}
     <div class="flex gap-4 overflow-x-auto pb-3">${cards}</div>`);
   }
   // numlist (aside 风格放主区)
   const lis = items.slice(0, 10).map((it, i) => i < 3
     ? `<li class="flex items-center gap-3"><span class="${p}-grad text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center shrink-0">${i + 1}</span><img src="https://picsum.photos/seed/${p}-rk${i}/80/80" width="80" height="80" loading="lazy" decoding="async" alt="${esc(it.title)}缩略图" class="w-9 h-9 rounded-lg object-cover"><span class="text-sm text-gray-800 flex-1">${esc(it.title)}</span><span class="text-xs text-accent font-semibold">${it.tag}</span></li>`
-    : `<li class="flex items-center gap-3"><span class="text-gray-400 text-xs font-bold w-6 text-center shrink-0">${i + 1}</span><span class="text-sm text-gray-600 flex-1">${esc(it.title)}</span><span class="text-xs text-green-500">▲${it.rise}%</span></li>`).join('\n        ');
+    : `<li class="flex items-center gap-3"><span class="text-gray-400 text-xs font-bold w-6 text-center shrink-0">${i + 1}</span><span class="text-sm text-gray-600 flex-1">${esc(it.title)}</span><span class="text-xs text-gray-400">${esc(it.genre || '')}</span></li>`).join('\n        ');
   return wrap(ctx, 'rank', ctx.prefix + '-soft', `${head2(ctx, ctx.rankName, ctx.secTitles.rank)}
     <ol class="grid sm:grid-cols-2 gap-x-10 gap-y-3.5 max-w-3xl">
         ${lis}

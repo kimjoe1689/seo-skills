@@ -13,10 +13,10 @@ const LOGO = A.logo || 'KN';
 const BRAND = A.brand || '#1296db';
 const TYPE = A.type || 'photo'; // photo | manga
 const SITE = A.site || ('www.' + DOMAIN); // 本站主机名(用于 JSON-LD logo 网址):@站传裸域,www站传 www.域名
-const COVERS = '/www/premium-build/landing/_covers';
+const COVERS = process.env.V2_COVERS || '/www/premium-build/landing/_covers'; // V2_* 环境变量只给本机预览用(gen/preview_local.js)
 const ROOT = A.root || `/www/premium-build/landing/${DOMAIN}`; // 构建目录(@/www 分开传)
-const IMGLIB = '/www/premium-build/images';
-const XT = '/www/premium-build/landing/_xtasy';
+const IMGLIB = process.env.V2_IMGLIB || '/www/premium-build/images';
+const XT = process.env.V2_XT || '/www/premium-build/landing/_xtasy';
 const DIST = path.join(ROOT, 'dist');
 const IDIR = path.join(DIST, 'i');
 fs.rmSync(DIST, { recursive: true, force: true });
@@ -55,7 +55,7 @@ if (TYPE === 'manga') {
   console.log('manga covers available:', coverPick.length);
 }
 // 图片账本:记录每张源图被多少个站用过,新站优先挑用得最少的(同一批基本不撞图)
-const IMG_LEDGER = '/www/premium-build/landing/_img_ledger.json';
+const IMG_LEDGER = process.env.V2_IMG_LEDGER || '/www/premium-build/landing/_img_ledger.json';
 let imgUse = {};
 try { imgUse = JSON.parse(fs.readFileSync(IMG_LEDGER, 'utf8')); } catch (e) {}
 const leastUsed = arr => arr.slice().sort((a, b) => (imgUse[a] || 0) - (imgUse[b] || 0)); // 已随机打乱,稳定排序=同用量内随机
@@ -65,7 +65,7 @@ coverPick = leastUsed(coverPick);
 const XTS = leastUsed(fs.readdirSync(XT).filter(f => /\.(png|jpe?g|webp)$/i.test(f)).map(f => path.join(XT, f)).sort(() => Math.random() - 0.5));
 // dimension-based assignment: photo -> hero=xtasy, updates/cards/thumbs=whitelist; manga -> every slot = cover
 // 12-12:横版真人图库(Xtasy 生成 16:9,成年女性生活/旅拍)——横框优先用它,整张直接裁(不再模糊铺底);首屏也掺着用
-const LAND = '/www/premium-build/landing/_land';
+const LAND = process.env.V2_LAND || '/www/premium-build/landing/_land';
 let LANDS = []; try { LANDS = leastUsed(fs.readdirSync(LAND).filter(f => /\.(jpe?g|png|webp)$/i.test(f)).map(f => path.join(LAND, f)).sort(() => Math.random() - 0.5)); } catch (e) {}
 console.log('landscape pool:', LANDS.length);
 let wlc = 0, cvc = 0, xtc = 0, lac = 0;

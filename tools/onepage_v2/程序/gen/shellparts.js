@@ -119,13 +119,9 @@ function reviews(ctx) {
       ${ctx.reviews.map(r => `<figure class="border-l-2 border-gray-900 pl-5"><blockquote class="${p}-serif text-lg text-gray-800 leading-relaxed">“${esc(r.body)}”</blockquote><figcaption class="${p}-mono text-xs text-gray-400 mt-2">—— ${esc(r.name)},${r.date}</figcaption></figure>`).join('\n      ')}
     </div>`);
   if (s === 'app') {
-    const bars = [5, 4, 3, 2, 1].map((n, i) => `<div class="flex items-center gap-2 text-xs text-gray-400"><span class="w-3">${n}</span><div class="flex-1 h-1.5 rounded-full bg-gray-200"><div class="h-1.5 rounded-full bg-gray-500" style="width:${[78, 15, 4, 2, 1][i]}%"></div></div></div>`).join('');
-    return sec(ctx, 'reviews', 'py-6', `${head(ctx, ctx.secTitles.reviews, null)}
-    <div class="grid md:grid-cols-3 gap-6 bg-white ${p}-rad p-5">
-      <div class="flex items-center"><p class="text-sm text-gray-600 leading-relaxed">${esc(ctx.revNote)}</p></div>
-      <div class="md:col-span-2 grid sm:grid-cols-2 gap-3">
-        ${ctx.reviews.map(r => `<div class="bg-gray-50 rounded-xl p-4"><div class="flex justify-between text-xs"><span class="font-semibold text-gray-900">${esc(r.name)}</span><span class="text-gray-400">${r.date}</span></div><p class="text-sm text-gray-700 leading-relaxed">${esc(r.body)}</p></div>`).join('\n        ')}
-      </div>
+    return sec(ctx, 'reviews', 'py-6', `${head(ctx, ctx.secTitles.reviews, esc(ctx.revNote))}
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-white ${p}-rad p-5">
+        ${ctx.reviews.map(r => `<div class="bg-gray-50 rounded-xl p-4"><div class="flex justify-between text-xs"><span class="font-semibold text-gray-900">${esc(r.name)}</span><span class="text-gray-400">${r.date}</span></div><p class="text-sm text-gray-700 leading-relaxed mt-1">${esc(r.body)}</p></div>`).join('\n        ')}
     </div>`);
   }
   if (s === 'cinema' || s === 'portal') return sec(ctx, 'reviews', s === 'cinema' ? 'py-10' : '', `${head(ctx, ctx.secTitles.reviews, esc(ctx.revNote))}
