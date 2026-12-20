@@ -1,0 +1,3 @@
+# 服务器上执行的脚本固定用 LF,Windows 签出(core.autocrlf=true)也不转 CRLF,否则 bash 报 $'\r' 错
+*.sh                          text eol=lf
+tools/onepage_v2/服务器端/**    text eol=lf
